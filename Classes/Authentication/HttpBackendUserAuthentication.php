@@ -9,6 +9,7 @@ use FriendsOfTYPO3\Interest\RequestHandler\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\UnauthorizedAccessException;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Authentication\LoginType;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class HttpBackendUserAuthentication extends BackendUserAuthentication
@@ -37,11 +38,21 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
     {
         $this->authenticateBearerToken($request);
 
-        if ($this->isAuthenticated()) {
+        if (!$this->isAuthenticated()) {
+            // Check if the user is authenticated via basic HTTP authentication.
+            parent::checkAuthentication($request);
+        }
+
+        if (!$this->isAuthenticated()) {
             return;
         }
 
-        parent::checkAuthentication($request);
+        $this->unpack_uc();
+
+        $this->fetchGroupData();
+        $this->backendSetUC();
+
+        $this->workspaceInit();
     }
 
     /**
@@ -54,13 +65,6 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
      */
     public function getLoginFormData(ServerRequestInterface $request)
     {
-        if (strtolower($request->getMethod()) !== 'post') {
-            throw new UnauthorizedAccessException(
-                'Authorization requires POST method.',
-                $request
-            );
-        }
-
         $authorizationHeader = $this->resolveAuthorizationHeader($request);
 
         [$scheme, $authorizationData] = GeneralUtility::trimExplode(' ', $authorizationHeader, true);
@@ -73,10 +77,7 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
         }
 
         if (strtolower($scheme) !== 'basic') {
-            throw new InvalidArgumentException(
-                'Unknown authorization scheme "' . $scheme . '".',
-                $request
-            );
+            return $this->processLoginData([], $request);
         }
 
         $authorizationData = base64_decode($authorizationData, true);
@@ -91,7 +92,7 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
         [$username, $password] = explode(':', $authorizationData);
 
         $loginData = [
-            'status' => 'login',
+            'status' => LoginType::LOGIN->value,
             'uname'  => $username,
             'uident' => $password,
         ];
@@ -126,11 +127,6 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
         }
 
         $this->setBeUserByUid($backendUserId);
-
-        $this->unpack_uc();
-
-        $this->fetchGroupData();
-        $this->backendSetUC();
     }
 
     /**
