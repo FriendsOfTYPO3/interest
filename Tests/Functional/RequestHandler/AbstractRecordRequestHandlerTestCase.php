@@ -57,6 +57,14 @@ abstract class AbstractRecordRequestHandlerTestCase extends FunctionalTestCase
                 'testPage1',
                 'Bearer ' . self::BEARER_TOKEN,
             ],
+            'admin user with password' => [
+                'testPage2',
+                'basic ' . base64_encode('admin:password'),
+            ],
+            'editor user with password' => [
+                'testPage3',
+                'basic ' . base64_encode('editor:password'),
+            ],
         ];
     }
 }
