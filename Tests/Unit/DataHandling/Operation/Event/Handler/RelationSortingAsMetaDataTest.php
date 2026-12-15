@@ -14,7 +14,10 @@ use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Schema\FieldTypeFactory;
+use TYPO3\CMS\Core\Schema\RecordTypeResolver;
 use TYPO3\CMS\Core\Schema\RelationMapBuilder;
 use TYPO3\CMS\Core\Schema\TcaSchemaBuilder;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -218,10 +221,10 @@ class RelationSortingAsMetaDataTest extends UnitTestCase
         ];
 
         foreach ([CreateRecordOperation::class, UpdateRecordOperation::class] as $operationClass) {
-            GeneralUtility::addInstance(TcaSchemaFactory::class, $this->tcaSchemaFactory);
-            GeneralUtility::addInstance(TcaSchemaFactory::class, $this->tcaSchemaFactory);
-            GeneralUtility::addInstance(TcaSchemaFactory::class, $this->tcaSchemaFactory);
-            GeneralUtility::addInstance(TcaSchemaFactory::class, $this->tcaSchemaFactory);
+            // One BackendUtility::getTCAtypeValue() call per TCA column (four columns)
+            for ($i = 0; $i < 4; $i++) {
+                $this->addRecordTypeResolverDependencies();
+            }
 
             $mockRepository = $this->createMock(RemoteIdMappingRepository::class);
 
@@ -254,6 +257,30 @@ class RelationSortingAsMetaDataTest extends UnitTestCase
 
             (new RelationSortingAsMetaData())($event);
         }
+    }
+
+    /**
+     * Prepares the instance that BackendUtility::getTCAtypeValue() fetches via
+     * GeneralUtility::makeInstance(). TYPO3 v14.3.13 and later resolve the record
+     * type through RecordTypeResolver, which needs constructor arguments, while
+     * earlier v14 versions fetch TcaSchemaFactory directly.
+     */
+    protected function addRecordTypeResolverDependencies(): void
+    {
+        if (class_exists(RecordTypeResolver::class)) {
+            GeneralUtility::addInstance(
+                RecordTypeResolver::class,
+                new RecordTypeResolver(
+                    $this->tcaSchemaFactory,
+                    $this->createMock(ConnectionPool::class),
+                    new Context()
+                )
+            );
+
+            return;
+        }
+
+        GeneralUtility::addInstance(TcaSchemaFactory::class, $this->tcaSchemaFactory);
     }
 
     /**
