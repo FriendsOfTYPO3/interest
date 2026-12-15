@@ -206,11 +206,11 @@ class RecordInstanceIdentifier implements \Stringable
             $hreflang = $siteLanguage->getHreflang();
 
             // In case this is the short form, e.g. "nb" or "sv", not "nb-NO" or "sv-SE".
-            if (strlen((string)$language) === 2) {
-                $hreflang = substr((string)$hreflang, 0, 2);
+            if (strlen($language) === 2) {
+                $hreflang = substr($hreflang, 0, 2);
             }
 
-            if (strtolower((string)$hreflang) === strtolower((string)$language)) {
+            if (strtolower($hreflang) === strtolower($language)) {
                 return $siteLanguage;
             }
         }
