@@ -67,7 +67,11 @@ abstract class AbstractHttpBackendUserAuthentication extends BackendUserAuthenti
             ?? $request->getHeader('redirect_http_authorization')[0]
             ?? '';
 
-        [$scheme, $authorizationData] = GeneralUtility::trimExplode(' ', $authorizationHeader, true);
+        [$scheme, $authorizationData] = array_pad(
+            GeneralUtility::trimExplode(' ', $authorizationHeader, true),
+            2,
+            null
+        );
 
         if ($scheme === null) {
             throw new InvalidArgumentException(
@@ -119,7 +123,7 @@ abstract class AbstractHttpBackendUserAuthentication extends BackendUserAuthenti
             ?? $request->getHeader('redirect_http_authorization')[0]
             ?? '';
 
-        [$scheme, $token] = GeneralUtility::trimExplode(' ', $authorizationHeader, true);
+        [$scheme, $token] = array_pad(GeneralUtility::trimExplode(' ', $authorizationHeader, true), 2, null);
 
         if (!is_string($scheme) || strtolower($scheme) !== 'bearer') {
             return;
