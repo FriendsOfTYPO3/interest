@@ -62,7 +62,7 @@ class PendingRelationsCommandController extends Command
 
         $queryBuilder = $this->getQueryBuilder();
 
-        $counts['_total']['count'] = $queryBuilder
+        $counts['_total']['count'] = (int)$queryBuilder
             ->count('*')->from(PendingRelationsRepository::TABLE_NAME)->executeQuery()
             ->fetchOne();
 
@@ -74,7 +74,7 @@ class PendingRelationsCommandController extends Command
 
         $queryBuilder = $this->getQueryBuilder();
 
-        $counts['_total']['resolvable'] = $queryBuilder
+        $counts['_total']['resolvable'] = (int)$queryBuilder
             ->count('*')
             ->from(PendingRelationsRepository::TABLE_NAME, 'p')
             ->join(
@@ -91,13 +91,10 @@ class PendingRelationsCommandController extends Command
 
         $queryBuilder = $this->getQueryBuilder();
 
-        $tables = array_column(
-            $queryBuilder
-                ->select('table')
-                ->from(PendingRelationsRepository::TABLE_NAME)->groupBy('table')->executeQuery()
-                ->fetchAllNumeric(),
-            'table'
-        );
+        $tables = $queryBuilder
+            ->select('table')
+            ->from(PendingRelationsRepository::TABLE_NAME)->groupBy('table')->executeQuery()
+            ->fetchFirstColumn();
 
         $rows = [];
 
@@ -122,7 +119,7 @@ class PendingRelationsCommandController extends Command
                     )
                 )
                 ->executeQuery()
-                ->fetchFirstColumn();
+                ->fetchOne();
 
             $queryBuilder = $this->getQueryBuilder();
 
@@ -145,7 +142,7 @@ class PendingRelationsCommandController extends Command
                     )
                 )
                 ->executeQuery()
-                ->fetchFirstColumn();
+                ->fetchOne();
 
             $rows[] = [
                 $table,
@@ -233,10 +230,12 @@ class PendingRelationsCommandController extends Command
                 return 1;
             }
 
-            $pendingRelationsRepository->removeLocal(
+            // Remove only the resolved relation. Other relations from the same field may still be pending.
+            $pendingRelationsRepository->removeSingle(
                 $resolvableRelation['table'],
                 $resolvableRelation['field'],
-                $resolvableRelation['record_uid']
+                (int)$resolvableRelation['record_uid'],
+                $resolvableRelation['remote_id']
             );
 
             $progressBar->advance();
