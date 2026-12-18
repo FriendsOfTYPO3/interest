@@ -53,11 +53,13 @@ abstract class AbstractRecordCommandController extends Command
     }
 
     /**
+     * Parses the input.
+     *
      * @param InputInterface $input
      * @param OutputInterface $output
      * @throws InvalidOptionException
      */
-    protected function interact(InputInterface $input, OutputInterface $output)
+    protected function initialize(InputInterface $input, OutputInterface $output)
     {
         $this->handleStreamableData($input);
 
@@ -82,7 +84,7 @@ abstract class AbstractRecordCommandController extends Command
         if ($input->getOption('data') === null && $input instanceof StreamableInputInterface) {
             $stream = $input->getStream() ?? STDIN;
 
-            if (is_resource($stream)) {
+            if (is_resource($stream) && !stream_isatty($stream)) {
                 stream_set_blocking($stream, false);
 
                 $rawData = '';
