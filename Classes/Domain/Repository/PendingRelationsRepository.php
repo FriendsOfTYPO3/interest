@@ -127,6 +127,41 @@ class PendingRelationsRepository extends AbstractRepository
     }
 
     /**
+     * Removes a single pending relation from $field in record $uid in $table to $remoteId.
+     *
+     * @param string $table
+     * @param string $field
+     * @param int $uid
+     * @param string $remoteId
+     */
+    public function removeSingle(string $table, string $field, int $uid, string $remoteId): void
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        $queryBuilder
+            ->delete(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->eq(
+                    'table',
+                    $queryBuilder->createNamedParameter($table)
+                ),
+                $queryBuilder->expr()->eq(
+                    'field',
+                    $queryBuilder->createNamedParameter($field)
+                ),
+                $queryBuilder->expr()->eq(
+                    'record_uid',
+                    $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)
+                ),
+                $queryBuilder->expr()->eq(
+                    'remote_id',
+                    $queryBuilder->createNamedParameter($remoteId)
+                )
+            )
+            ->executeStatement();
+    }
+
+    /**
      * Removes all existing pending relations for $remoteId.
      *
      * @param string $remoteId
