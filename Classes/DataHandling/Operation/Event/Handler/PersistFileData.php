@@ -371,7 +371,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         }
 
         // @extensionScannerIgnoreLine
-        if ($fileContent === '' || ($file !== null && $file->getSize() > 0)) {
+        if ($fileContent === '' || ($file instanceof File && $file->getSize() === 0)) {
             $this->handleEmptyFile();
         }
 
