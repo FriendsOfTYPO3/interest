@@ -15,10 +15,14 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class RelationUtility
 {
     /**
+     * Adds a resolved pending relation to the DataHandler's datamap. The relation is added to the relations the field
+     * already has. These are read the same way DataHandler reads them, from the field value, an MM table, or a
+     * foreign_field relation.
+     *
      * @param DataHandler $dataHandler
-     * @param array $pendingRelation
-     * @param string $foreignTable
-     * @param string|int $foreignUid
+     * @param array $pendingRelation Row from the pending relations table.
+     * @param string $foreignTable Table of the record the relation points to.
+     * @param string|int $foreignUid UID, or placeholder for a new record, of the record the relation points to.
      */
     public static function addResolvedPendingRelationToDataHandler(
         DataHandler $dataHandler,
@@ -26,35 +30,41 @@ class RelationUtility
         string $foreignTable,
         $foreignUid
     ): void {
-        /** @var RelationHandler $relationHandler */
-        $relationHandler = GeneralUtility::makeInstance(RelationHandler::class);
+        $table = $pendingRelation['table'];
+        $field = $pendingRelation['field'];
+        $uid = (int)$pendingRelation['record_uid'];
 
-        $row = DatabaseUtility::getRecord($pendingRelation['table'], $pendingRelation['record_uid']);
+        $row = DatabaseUtility::getRecord($table, $uid);
 
         if ($row === null) {
             return;
         }
 
+        $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides($table, $field, $row);
+
+        $allowedTables = ($fieldConfiguration['type'] ?? '') === 'group'
+            ? ($fieldConfiguration['allowed'] ?? '')
+            : ($fieldConfiguration['foreign_table'] ?? '');
+
+        /** @var RelationHandler $relationHandler */
+        $relationHandler = GeneralUtility::makeInstance(RelationHandler::class);
+
         $relationHandler->start(
-            '',
-            $foreignTable,
-            '',
-            $pendingRelation['record_uid'],
-            $pendingRelation['table'],
-            TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
-                $pendingRelation['table'],
-                $pendingRelation['field'],
-                $row
-            )
+            (string)($row[$field] ?? ''),
+            (string)$allowedTables,
+            (string)($fieldConfiguration['MM'] ?? ''),
+            $uid,
+            $table,
+            $fieldConfiguration
         );
 
-        $existingRelations = array_column(
-            $relationHandler->getFromDB()[$pendingRelation['table']] ?? [],
-            'uid'
-        );
+        $prependTableName = TcaUtility::hasRelationToMultipleTables($table, $field);
 
-        $dataHandler->datamap[$pendingRelation['table']][$pendingRelation['record_uid']][$pendingRelation['field']]
-            = implode(',', array_unique(array_merge($existingRelations, [$foreignUid])));
+        $relations = $relationHandler->getValueArray($prependTableName);
+
+        $relations[] = ($prependTableName ? $foreignTable . '_' : '') . $foreignUid;
+
+        $dataHandler->datamap[$table][$uid][$field] = implode(',', array_unique($relations));
     }
 
     /**
