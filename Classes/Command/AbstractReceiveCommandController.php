@@ -49,6 +49,8 @@ abstract class AbstractReceiveCommandController extends AbstractRecordCommandCon
      */
     protected function initialize(InputInterface $input, OutputInterface $output)
     {
+        parent::initialize($input, $output);
+
         Bootstrap::initializeBackendAuthentication();
     }
 }
