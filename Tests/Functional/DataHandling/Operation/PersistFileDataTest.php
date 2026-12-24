@@ -13,6 +13,7 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -90,5 +91,35 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
 
         self::assertSame('renamedNotModifiedFile.txt', $file->getName(), 'File is renamed');
         self::assertSame('Original content', $file->getContents(), 'File content is unchanged');
+    }
+
+    #[Test]
+    public function fileFromMediaUrlIsNotHandledAsEmptyFile(): void
+    {
+        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
+
+        // Fail on empty files.
+        $extensionConfiguration->set('interest', ['handleEmptyFile' => '2']);
+
+        // oEmbed data used by TYPO3 to name the YouTube file.
+        $this->responses[] = new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            '{"title":"YouTube video"}'
+        );
+
+        try {
+            $uid = $this->createRecord('sys_file', 'MediaUrlFile', [
+                'url' => 'https://www.youtube.com/watch?v=aBcDeFgHiJk',
+                'name' => 'mediaUrlFile.youtube',
+            ]);
+
+            $file = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($uid);
+
+            self::assertSame('mediaUrlFile.youtube', $file->getName(), 'File is renamed');
+            self::assertSame('aBcDeFgHiJk', $file->getContents(), 'File contains the YouTube video ID');
+        } finally {
+            $extensionConfiguration->set('interest', ['handleEmptyFile' => '0']);
+        }
     }
 }
