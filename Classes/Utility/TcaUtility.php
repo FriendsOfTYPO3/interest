@@ -273,7 +273,7 @@ class TcaUtility
             $tcaConfiguration['type'] === 'group'
             && (
                 $tcaConfiguration['allowed'] === '*'
-                || str_contains(',', $tcaConfiguration['allowed'])
+                || str_contains((string)$tcaConfiguration['allowed'], ',')
             )
         ) {
             $prefixWithTable = true;
