@@ -51,8 +51,7 @@ class MultipleTableRelationTest extends AbstractRecordOperationFunctionalTestCas
         string $remoteId,
         array $relatedRemoteIds,
         string $expectedValue
-    ): void
-    {
+    ): void {
         $this->createRecord('tt_content', $remoteId, [
             'pid' => 'RootPage',
             'CType' => 'text',
