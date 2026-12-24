@@ -1,0 +1,14 @@
+{
+    "name": "friendsoftypo3/interest-test",
+    "description": "Test fixture for EXT:interest functional tests. Adds relation fields not available in the TYPO3 Core.",
+    "license": "GPL-2.0-or-later",
+    "type": "typo3-cms-extension",
+    "require": {
+        "typo3/cms-core": "*"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "interest_test"
+        }
+    }
+}
