@@ -385,7 +385,10 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         if ($file === null) {
             $file = $this->createFileObject($downloadFolder, $fileBaseName);
 
-            $file->setContents($fileContent);
+            // The content is null if the file at the URL has not been modified since it was last fetched.
+            if ($fileContent !== null) {
+                $file->setContents($fileContent);
+            }
         }
 
         return $file;
