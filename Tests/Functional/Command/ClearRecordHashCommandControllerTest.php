@@ -35,7 +35,9 @@ class ClearRecordHashCommandControllerTest extends AbstractCommandControllerFunc
 
         self::assertSame(0, $exitCode);
         self::assertStringContainsString('Cleared hash in ' . $mappingCount . ' rows.', $commandTester->getDisplay());
-        self::assertSame([], array_filter($this->getHashesByRemoteId()), 'No mapping has a hash');
+        $hashes = $this->getHashesByRemoteId();
+
+        self::assertSame(array_fill_keys(array_keys($hashes), ''), $hashes, 'No mapping has a hash');
     }
 
     #[Test]

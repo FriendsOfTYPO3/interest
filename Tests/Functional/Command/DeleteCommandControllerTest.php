@@ -7,6 +7,7 @@ namespace FriendsOfTYPO3\Interest\Tests\Functional\Command;
 use FriendsOfTYPO3\Interest\Command\DeleteCommandController;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\Connection;
 
 class DeleteCommandControllerTest extends AbstractCommandControllerFunctionalTestCase
 {
@@ -44,14 +45,7 @@ class DeleteCommandControllerTest extends AbstractCommandControllerFunctionalTes
         self::assertSame(0, $exitCode, $commandTester->getDisplay());
 
         self::assertEquals(1, $this->getPageRow(4)['deleted']);
-
-        $contentRow = $this
-            ->getConnectionPool()
-            ->getConnectionForTable('tt_content')
-            ->select(['deleted'], 'tt_content', ['uid' => 296])
-            ->fetchAssociative();
-
-        self::assertEquals(1, $contentRow['deleted']);
+        self::assertEquals(1, $this->getRow('tt_content', 296)['deleted']);
     }
 
     #[Test]
@@ -68,13 +62,30 @@ class DeleteCommandControllerTest extends AbstractCommandControllerFunctionalTes
 
     protected function getPageRow(int $uid): array
     {
-        $row = $this
-            ->getConnectionPool()
-            ->getConnectionForTable('pages')
-            ->select(['deleted'], 'pages', ['uid' => $uid])
+        return $this->getRow('pages', $uid);
+    }
+
+    /**
+     * Returns the row including the "deleted" field. Restrictions are removed, as the default restrictions would
+     * hide the deleted records these tests are looking for.
+     *
+     * @param string $table
+     * @param int $uid
+     * @return array
+     */
+    protected function getRow(string $table, int $uid): array
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+
+        $row = $queryBuilder
+            ->select('deleted')
+            ->from($table)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
+            ->executeQuery()
             ->fetchAssociative();
 
-        self::assertIsArray($row, 'Page ' . $uid . ' exists');
+        self::assertIsArray($row, 'Record ' . $table . ':' . $uid . ' exists');
 
         return $row;
     }
