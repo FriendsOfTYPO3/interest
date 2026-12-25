@@ -81,8 +81,6 @@ Some commands share CLI options. These are explained here.
 
    .. code-block:: bash
 
-      # These commands have identical results.
-
       typo3 interest:create ... --metaData='{"context":"NewZealand"}'
 
 .. _implementing-cli-commands:
@@ -91,7 +89,18 @@ Available commands/endpoints
 ----------------------------
 
 All commands can be executed using TYPO3's default CLI endpoint,
-:bash:`typo3 [command]`, e.g. :bash:`typo3 interest:create ...`.
+`typo3 [command]`, e.g. `typo3 interest:create ...`.
+
+The commands share these arguments:
+
+`ENDPOINT`
+   The name of the table, e.g. `tt_content`.
+`REMOTE_ID`
+   The :ref:`remote ID <what-it-does-remote-ids>` of the record.
+`LANGUAGE`
+   The language as an RFC 1766/3066 string, e.g. `nb` or `sv-SE`.
+`WORKSPACE`
+   *(Not yet implemented. Will be ignored.)*
 
 .. _implementing-cli-clearhash:
 
@@ -105,9 +114,11 @@ being executed repeatedly.
 Sometimes, especially in connection with testing, clearing the hash and
 re-running the operation makes sense.
 
+If you don't supply a `REMOTE_ID`, the hashes of all records are cleared.
+
 .. code-block:: bash
 
-   typo3 interest:clearhash REMOTE_ID [-c|--contains]
+   typo3 interest:clearhash [REMOTE_ID] [-c|--contains]
 
 .. _implementing-cli-clearhash-options:
 
@@ -205,8 +216,8 @@ Additional options
 
 .. confval:: -c | --create
 
-   :Name: `--update`
-   :Shortcut: `-u`
+   :Name: `--create`
+   :Shortcut: `-c`
    :Type: boolean
 
    If the record doesn't exist, create it instead.

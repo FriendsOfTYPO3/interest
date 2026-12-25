@@ -29,7 +29,7 @@ However, it also comes with potential security risks.
 CLI commands
 ------------
 
-The write permissions of the CLI commands is drawn from the default `_cli_`
+The write permissions of the CLI commands are drawn from the default `_cli_`
 backend user.
 
 .. _userts-conf:
@@ -49,9 +49,9 @@ Accessing metadata
 
 Both the CLI commands and REST endpoints support sending metadata alongside with
 the record data. The metadata is common to the command or request, and it can
-e.g. be used to set storage PID dependent on a criteria.
+e.g. be used to set the storage PID depending on a criterion.
 
-Here's an example using market metadata to configure the PID:
+Here's an example using `market` metadata to configure the PID:
 
 .. code-block:: typoscript
 
@@ -62,15 +62,16 @@ Here's an example using market metadata to configure the PID:
          key.data = field : metaData | market
 
          Denmark = TEXT
-         Denmark.value =
+         Denmark.value = 1849
 
          Norway = TEXT
          Norway.value = 1814
 
          Sweden = TEXT
-         Sweden.value =
+         Sweden.value = 1905
        }
      }
+   }
 
 .. _userts-properties:
 
@@ -83,7 +84,7 @@ of a backend user or backend user group, or within a .userts file.
 .. confval:: persistence.hashedSubfolders
 
    :Required: false
-   :Type: int
+   :Type: int | stdWrap
    :Default: 0
 
    The number of layers of subfolders to create within
@@ -97,7 +98,7 @@ of a backend user or backend user group, or within a .userts file.
 .. confval:: persistence.fileUploadFolderPath
 
    :Required: true
-   :Type: string (combined storage identifier)
+   :Type: string (combined storage identifier) | stdWrap
    :Default: :typoscript:`1:tx_interest`
 
    The location where uploaded files will be stored.
@@ -108,8 +109,8 @@ of a backend user or backend user group, or within a .userts file.
    :Type: int | stdWrap
    :Default:
 
-   Where new records will be stored. Can also be supplied in the record data
-   by setting the `pid` field.
+   The UID of the page where new records will be stored. Can also be supplied in
+   the record data by setting the `pid` field to the page's remote ID.
 
 .. confval:: relationOverrides.[table].[field]
 
@@ -119,18 +120,44 @@ of a backend user or backend user group, or within a .userts file.
    If a field *is* or *isn't* wrongly a relation, this is your friend. Override
    whatever is in the TCA and whatever the extension itself thinks. Play God.
 
-.. confval:: relationTypeOverride.[table].[field]
+.. confval:: transformations.[table].[field]
 
    :Required: false
-   :Type: string | stdWrap
+   :Type: stdWrap
 
-   Override the TCA type of the field. E.g.: change "text" to "inline". The
-   incoming value is always set to the field's current type.
+   Transform the value of a field before it is written to the database. See
+   :ref:`userts-transformations`.
 
-.. confval:: isSingleRelationOverrides.[table].[field]
+.. _userts-transformations:
 
-   :Required: false
-   :Type: string | stdWrap
+Transforming Field Values
+-------------------------
 
-   Override whether a field supports 1:n or m:n relations. Should be set to
-   true (1) if it is a 1:n relation and false (0) if it is a m:n relation.
+Use :typoscript:`transformations` to change the value of any field using
+:typoscript:`stdWrap`. The current value is the value from the record data. If
+the record data doesn't include the field, the value is empty, and the field is
+added to the record.
+
+This example changes the header of content elements to uppercase and sets the
+subheader using the `market` property in the metadata:
+
+.. code-block:: typoscript
+
+   tx_interest.transformations.tt_content {
+     header.case = upper
+
+     subheader {
+       data = field : metaData | market
+       noTrimWrap = |Market: ||
+     }
+   }
+
+You can access these properties using :typoscript:`field`:
+
+* `table`: The table name.
+* `remoteId`: The remote ID.
+* `language`: The language, or empty for the default language.
+* `metaData`: The metadata, e.g. `metaData | market`.
+* `data`: The original record data, e.g. `data | title`.
+
+Transformations are not applied when a record is deleted.

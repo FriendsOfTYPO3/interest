@@ -51,12 +51,12 @@ the value as a remote ID.
 ..  note::
     **No error will be issued if a remote ID does not exist.** Instead, the
     relation will be :ref:`deferred <what-it-does-track-relations-and-defer>`.
-    It will be inserted only when the the record on the other side of the
+    It will be inserted only when the record on the other side of the
     relation — and its remote ID — is created.
 
 ..  note::
-    **Missing required relations may lead to :ref:`deferred <what-it-does-track-relations-and-defer>`
-    record insert.** If a remote ID is required and doesn't exist, a record that
+    **Missing required relations may lead to deferred record insert.** (See:
+    :ref:`what-it-does-track-relations-and-defer`) If a remote ID is required and doesn't exist, a record that
     depends on it may not be inserted until the required relation is created.
     For example, a subpage will only be created when its parent page has been
     created.
@@ -81,7 +81,8 @@ Multiple relations
 ~~~~~~~~~~~~~~~~~~
 
 Multiple relations are defined as an array of remote IDs. The array can only be
-numeric and must not be associative.
+numeric and must not be associative. You can also use a comma-separated list, e.g.
+`"FileReference-1,FileReference-2"`.
 
 This example defines relations to three image files:
 
@@ -214,15 +215,15 @@ Example for a CLI command
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 For a :ref:`CLI <implementing-cli>` command, it is what you set using the
-`--data` (`-d`) option or pipe:
+`--data` (`-d`) option or pipe. You must also set the `--batch` (`-b`) option:
 
 .. code-block:: bash
 
    # These commands have identical results.
 
-   typo3 interest:create ... --data='{"Record-1":{ ... },"Record-2":{ ... }}'
+   typo3 interest:create ... --batch --data='{"Record-1":{ ... },"Record-2":{ ... }}'
 
-   echo -n '{"Record-1":{ ... },"Record-2":{ ... }}' | typo3 interest:create ...
+   echo -n '{"Record-1":{ ... },"Record-2":{ ... }}' | typo3 interest:create ... --batch
 
 .. _implementing-rest-batch-multitable:
 .. _implementing-data-batch-multitable:
@@ -231,26 +232,29 @@ Multiple records in multiple tables
 -----------------------------------
 
 You can also leave out the table and insert or update multiple records within
-multiple tables:
+multiple tables. For REST requests, the URL must end with a slash, i.e.
+`http://www.example.org/[endpoint]/`.
 
 .. code-block:: json
 
-   "pages": {
-      "Page-1": {
-         "title": "My first page"
+   {
+      "pages": {
+         "Page-1": {
+            "title": "My first page"
+         },
+         "Page-2": {
+            "title": "My second page"
+         }
       },
-      "Page-2": {
-         "title": "My second page"
-      }
-   },
-   "tt_content": {
-      "Content-1": {
-         "heading": "Welcome to the first page",
-         "pid": "Page-1"
-      },
-      "Content-2": {
-         "heading": "Welcome to the second page",
-         "pid": "Page-2"
+      "tt_content": {
+         "Content-1": {
+            "header": "Welcome to the first page",
+            "pid": "Page-1"
+         },
+         "Content-2": {
+            "header": "Welcome to the second page",
+            "pid": "Page-2"
+         }
       }
    }
 
@@ -273,19 +277,11 @@ this is assigned to the `data` property:
 
 .. _implementing-data-batch-multitable-cli:
 
-Example for a CLI command
-~~~~~~~~~~~~~~~~~~~~~~~~~
+CLI Commands
+~~~~~~~~~~~~
 
-For a :ref:`CLI <implementing-cli>` command, it is what you set using the
-`--data` (`-d`) option or pipe:
-
-.. code-block:: bash
-
-   # These commands have identical results.
-
-   typo3 interest:create ... --data='{"pages":{ ... },"tt_content":{ ... }}'
-
-   echo -n '{"pages":{ ... },"tt_content":{ ... }}' | typo3 interest:create ...
+The CLI commands can only process one table at a time. Run the command once for
+each table.
 
 .. _implementing-rest-multilingual:
 .. _implementing-data-multilingual:
@@ -298,32 +294,34 @@ layer to the data:
 
 .. code-block:: json
 
-   "pages": {
-      "Page-1": {
-         "en": {
-            "title": "My first page"
+   {
+      "pages": {
+         "Page-1": {
+            "en": {
+               "title": "My first page"
+            },
+            "nb": {
+               "title": "Min første side"
+            }
          },
-         "nb": {
-            "title": "Min første side"
+         "Page-2": {
+            "en": {
+               "title": "My second page"
+            }
          }
       },
-      "Page-2": {
-         "en": {
-            "title": "My second page"
+      "tt_content": {
+         "Content-1": {
+            "en": {
+               "header": "Welcome to the first page",
+               "pid": "Page-1"
+            },
+            "nb": {
+               "header": "Velkommen til den første siden",
+               "pid": "Page-1"
+            }
          }
-      },
-   },
-   "tt_content": {
-      "Content-1": {
-         "en": {
-            "heading": "Welcome to the first page",
-            "pid": "Page-1"
-         },
-         "nb" {
-            "heading": "Velkommen til den første siden",
-            "pid": "Page-1"
-         }
-      },
+      }
    }
 
 .. _implementing-data-multilingual-rest-reaction:
@@ -345,16 +343,14 @@ this is assigned to the `data` property:
 
 .. _implementing-data-multilingual-cli:
 
-Example for a CLI command
-~~~~~~~~~~~~~~~~~~~~~~~~~
+CLI Commands
+~~~~~~~~~~~~
 
-For a :ref:`CLI <implementing-cli>` command, it is what you set using the
-`--data` (`-d`) option or pipe:
+The CLI commands can only process one language at a time. Run the command once
+for each language, using the `LANGUAGE` argument:
 
 .. code-block:: bash
 
-   # These commands have identical results.
+   typo3 interest:create pages Page-1 en --data='{"title":"My first page"}'
 
-   typo3 interest:create ... --data='{"pages":{ ... },"tt_content":{ ... }}'
-
-   echo -n '{"pages":{ ... },"tt_content":{ ... }}' | typo3 interest:create ...
+   typo3 interest:create pages Page-1 nb --data='{"title":"Min første side"}'

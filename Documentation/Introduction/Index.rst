@@ -80,7 +80,7 @@ parts of the path as a remote ID and common reference point.
 Relation tracking and insert deferral — send data in any order
 --------------------------------------------------------------
 
-Import data often out of order. You have to insert the parent page before you
+Import data often arrives out of order. You have to insert the parent page before you
 insert the children.
 
 The Interest extension makes it possible to insert data in any order. Yes, you
@@ -97,30 +97,31 @@ It does this with relation tracking and insert deferral:
   exist without one or more of their relations. Interest can store the data
   away and wait with inserting it until the relation is created. By default
   :sql:`sys_file_reference` records are deferred until the related
-  :sql:`sys_file` is created. The extension provides an API for registering more
-  insert deferrals.
+  :sql:`sys_file` is created. You can also
+  :ref:`defer other records <extending-deferral>`.
 
 .. _what-it-does-file-upload:
 
 Flexible file uploading
 -----------------------
 
-Files can be created based on an URL, Base64-encoded data, or a URL to a
-MediaHandler-compatible website, such as YouTube and Vimeo.
+Files can be created based on a URL, Base64-encoded data, or a URL to a
+OnlineMediaHelper-compatible website, such as YouTube and Vimeo.
 
 You can even make relations to files e.g. on an Amazon S3 or Microsoft Azure
 mount within TYPO3: It is easy to give them remote IDs based on their ID in the
 external storage system.
 
 The extension also supports putting files in any number of subfolders based on
-a hash of the filename. E.g.: :file:`interest_files/a/0/image.jpg`
+a hash of the filename. E.g.: :file:`tx_interest/0/d/image.jpg`
 
 .. _what-it-does-transformations:
 
 Data transformations
 --------------------
 
-All record data values can be modified using PHP and `stdWrap`. Each call
+All record data values can be modified using PHP and
+:ref:`stdWrap <userts-transformations>`. Each call
 to an endpoint can also include meta data that is not saved to the database,
 but can be used to make conditional decisions, such as deciding which PID a
 record should go into depending on some otherwise unused value in the source
@@ -140,7 +141,7 @@ to maintain a data import with few changes:
   tracks modification date and ETag headers.
 * **Disable reference indexing.** Updating the reference index is time consuming
   when you are writing a lot of data. You can disable it during import and
-  and update the index afterwards.
+  update the index afterwards.
 
 .. _what-it-does-not-do:
 
@@ -154,7 +155,7 @@ High Performance
 
 This extension has not been made to make imports faster, only better. Using
 TYPO3's backend APIs will always be slower than a list of SQL commands. On the
-other side, Interest tries to ensure that the date will always be as TYPO3
+other hand, Interest tries to ensure that the data will always be as TYPO3
 expects it, using core APIs whenever possible. And you can run it in multiple
 threads.
 
