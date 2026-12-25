@@ -67,6 +67,55 @@ class SanitizeFieldValuesTest extends UnitTestCase
     }
 
     #[Test]
+    public function numericRemoteIdsInRelationalFieldsAreConvertedToStrings(): void
+    {
+        $dataForDataHandler = [
+            'integerRelationField' => 123,
+            'floatRelationField' => 4.5,
+            'arrayRelationField' => ['relation1RemoteId', 678],
+        ];
+
+        $expectedFieldValues = [
+            'integerRelationField' => ['123'],
+            'floatRelationField' => ['4.5'],
+            'arrayRelationField' => ['relation1RemoteId', '678'],
+        ];
+
+        foreach ([CreateRecordOperation::class, UpdateRecordOperation::class] as $operationClass) {
+            $mockOperation = $this->createMock($operationClass);
+
+            $mockOperation
+                ->expects(self::once())
+                ->method('getDataForDataHandler')
+                ->willReturn($dataForDataHandler);
+
+            $fieldValues = [];
+
+            $mockOperation
+                ->expects(self::exactly(3))
+                ->method('setDataFieldForDataHandler')
+                ->willReturnCallback(function (string $fieldName, mixed $fieldValue) use (&$fieldValues): void {
+                    $fieldValues[$fieldName] = $fieldValue;
+                });
+
+            $partialMockEventHandler = $this->createPartialMock(
+                SanitizeFieldValues::class,
+                ['isRelationalField']
+            );
+
+            $partialMockEventHandler
+                ->method('isRelationalField')
+                ->willReturn(true);
+
+            $event = new RecordOperationSetupEvent($mockOperation);
+
+            $partialMockEventHandler($event);
+
+            self::assertSame($expectedFieldValues, $fieldValues);
+        }
+    }
+
+    #[Test]
     public function floatIntegerAndStringAreNotModified(): void
     {
         $dataForDataHandler = [
