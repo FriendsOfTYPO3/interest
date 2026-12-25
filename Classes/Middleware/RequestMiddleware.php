@@ -17,6 +17,22 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class RequestMiddleware implements MiddlewareInterface
 {
+    /**
+     * Replaces credentials and tokens in the database log.
+     */
+    protected const REDACTED = '[redacted]';
+
+    /**
+     * Headers containing credentials or tokens. Lowercase, with dashes.
+     */
+    protected const SENSITIVE_HEADERS = [
+        'authorization',
+        'cookie',
+        'proxy-authorization',
+        'redirect-http-authorization',
+        'set-cookie',
+    ];
+
     public function __construct(
         private readonly EventDispatcher $eventDispatcher,
         private readonly ConnectionPool $connectionPool
@@ -78,6 +94,16 @@ class RequestMiddleware implements MiddlewareInterface
             }
 
             if ($configuration->isDatabaseLoggingEnabled()) {
+                $requestHeaders = $request->getHeaders();
+                $responseHeaders = $response->getHeaders();
+                $responseBody = (string)$response->getBody();
+
+                if (!$configuration->isCredentialLoggingEnabled()) {
+                    $requestHeaders = $this->redactHeaders($requestHeaders);
+                    $responseHeaders = $this->redactHeaders($responseHeaders);
+                    $responseBody = $this->redactResponseBody($responseBody);
+                }
+
                 /** @var QueryBuilder $queryBuilder */
                 $queryBuilder = $this->connectionPool
                     ->getQueryBuilderForTable('tx_interest_log');
@@ -90,15 +116,71 @@ class RequestMiddleware implements MiddlewareInterface
                         'status_code' => $response->getStatusCode(),
                         'method' => $request->getMethod(),
                         'uri' => (string)$request->getUri(),
-                        'request_headers' => substr(json_encode($request->getHeaders()), 0, 65535),
+                        'request_headers' => substr((string)json_encode($requestHeaders), 0, 65535),
                         'request_body' => substr((string)$request->getBody(), 0, 16777215),
-                        'response_headers' => substr(json_encode($response->getHeaders()), 0, 65535),
-                        'response_body' => substr((string)$response->getBody(), 0, 16777215),
+                        'response_headers' => substr((string)json_encode($responseHeaders), 0, 65535),
+                        'response_body' => substr($responseBody, 0, 16777215),
                     ])
                     ->executeStatement();
             }
         }
 
         return $response;
+    }
+
+    /**
+     * Redacts the values of headers containing credentials or tokens. In authorization headers, the scheme is kept,
+     * e.g. "Basic [redacted]".
+     *
+     * @param array<string, string[]> $headers
+     * @return array<string, string[]>
+     */
+    protected function redactHeaders(array $headers): array
+    {
+        foreach ($headers as $name => $values) {
+            $normalizedName = str_replace('_', '-', strtolower($name));
+
+            if (!in_array($normalizedName, self::SENSITIVE_HEADERS, true)) {
+                continue;
+            }
+
+            foreach ($values as $key => $value) {
+                if (
+                    str_ends_with($normalizedName, 'authorization')
+                    && preg_match('/^(\S+)\s+\S/', $value, $matches) === 1
+                ) {
+                    $headers[$name][$key] = $matches[1] . ' ' . self::REDACTED;
+
+                    continue;
+                }
+
+                $headers[$name][$key] = self::REDACTED;
+            }
+        }
+
+        return $headers;
+    }
+
+    /**
+     * Redacts the token in the response body of authentication requests.
+     *
+     * @param string $body
+     * @return string
+     */
+    protected function redactResponseBody(string $body): string
+    {
+        try {
+            $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return $body;
+        }
+
+        if (!is_array($data) || !isset($data['token'])) {
+            return $body;
+        }
+
+        $data['token'] = self::REDACTED;
+
+        return (string)json_encode($data);
     }
 }

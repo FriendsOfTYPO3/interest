@@ -43,6 +43,12 @@ class ConfigurationProvider implements SingletonInterface
             ? getenv('APP_INTEREST_LOG_MS')
             : ($this->extensionConfiguration['logMs'] ?? 0)
         );
+        $this->extensionConfiguration['logCredentials'] = filter_var(
+            getenv('APP_INTEREST_LOG_CREDENTIALS') !== false
+            ? getenv('APP_INTEREST_LOG_CREDENTIALS')
+            : ($this->extensionConfiguration['logCredentials'] ?? false),
+            FILTER_VALIDATE_BOOLEAN
+        );
     }
 
     /**
@@ -81,6 +87,16 @@ class ConfigurationProvider implements SingletonInterface
     public function isDatabaseLoggingEnabled(): bool
     {
         return (bool)($this->extensionConfiguration['log'] & 2);
+    }
+
+    /**
+     * Returns true if credentials and tokens should be kept in the database log. If false, they must be redacted.
+     *
+     * @return bool
+     */
+    public function isCredentialLoggingEnabled(): bool
+    {
+        return $this->extensionConfiguration['logCredentials'];
     }
 
     /**

@@ -126,3 +126,25 @@ Logging of REST calls, including request and response data and execution time.
    :Environment variable: `APP_INTEREST_LOGMS`
 
    The execution time in milliseconds above which logging is enabled.
+
+.. confval:: Log credentials
+
+   :Required: false
+   :Type: bool
+   :Default: 0
+   :Key: `logCredentials`
+   :Environment variable: `APP_INTEREST_LOG_CREDENTIALS`
+
+   By default, credentials are replaced with `[redacted]` in the database log.
+   This applies to authorization headers, cookies, and the token returned when
+   authenticating. The authorization scheme is kept, e.g. `Basic [redacted]`.
+
+   Enable this option to log them unchanged, e.g. to debug what an external
+   source is sending.
+
+   .. warning::
+
+      When enabled, anyone with access to the database can read passwords and
+      valid tokens from the log. Only enable this option temporarily, and
+      delete the entries in the table `tx_interest_log` when you are done.
+      Entries that are already logged are not redacted when you disable it.
