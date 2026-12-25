@@ -13,7 +13,8 @@ use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
- * Ensures that fields only have allowed data types. Arrays are relations, other fields are float, int, or string.
+ * Ensures that fields only have allowed data types. Relations are arrays of remote IDs, other fields are float, int,
+ * or string.
  * Fields with null values are unset.
  */
 class SanitizeFieldValues implements RecordOperationEventHandlerInterface
@@ -34,11 +35,10 @@ class SanitizeFieldValues implements RecordOperationEventHandlerInterface
 
         foreach ($this->recordOperation->getDataForDataHandler() as $fieldName => $fieldValue) {
             if ($this->isRelationalField($fieldName)) {
-                if (!is_array($fieldValue)) {
-                    $this->recordOperation->setDataFieldForDataHandler(
-                        $fieldName,
-                        GeneralUtility::trimExplode(',', $fieldValue, true)
-                    );
+                $sanitizedFieldValue = $this->sanitizeRelationValue($fieldValue);
+
+                if ($sanitizedFieldValue !== $fieldValue) {
+                    $this->recordOperation->setDataFieldForDataHandler($fieldName, $sanitizedFieldValue);
                 }
 
                 continue;
@@ -53,6 +53,29 @@ class SanitizeFieldValues implements RecordOperationEventHandlerInterface
                 1695198635
             );
         }
+    }
+
+    /**
+     * Returns the remote IDs in a relation field as an array. Remote IDs that are numbers, e.g. from JSON, are
+     * converted to strings.
+     *
+     * @param mixed $fieldValue A comma-separated list or an array of remote IDs.
+     * @return array
+     */
+    protected function sanitizeRelationValue(mixed $fieldValue): array
+    {
+        if (is_int($fieldValue) || is_float($fieldValue)) {
+            $fieldValue = (string)$fieldValue;
+        }
+
+        if (!is_array($fieldValue)) {
+            return GeneralUtility::trimExplode(',', $fieldValue, true);
+        }
+
+        return array_map(
+            fn(mixed $remoteId): mixed => is_int($remoteId) || is_float($remoteId) ? (string)$remoteId : $remoteId,
+            $fieldValue
+        );
     }
 
     /**
