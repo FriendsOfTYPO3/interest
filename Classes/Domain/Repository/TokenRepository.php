@@ -32,7 +32,7 @@ class TokenRepository extends AbstractRepository
             ->select('be_user')
             ->from(self::TABLE_NAME)
             ->where(
-                $queryBuilder->expr()->eq('token', $queryBuilder->createNamedParameter($token)),
+                $queryBuilder->expr()->eq('token', $queryBuilder->createNamedParameter(self::hashToken($token))),
                 $queryBuilder->expr()->or(
                     $queryBuilder->expr()->eq('expiry', 0),
                     $queryBuilder->expr()->gt('expiry', time())
@@ -73,7 +73,7 @@ class TokenRepository extends AbstractRepository
                 'pid' => 0,
                 'tstamp' => time(),
                 'crdate' => time(),
-                'token' => $token,
+                'token' => self::hashToken($token),
                 'be_user' => $id,
                 // Zero means no expiry.
                 'expiry' => $tokenLifetime === 0 ? 0 : time() + $tokenLifetime,
@@ -81,5 +81,28 @@ class TokenRepository extends AbstractRepository
             ->executeStatement();
 
         return $token;
+    }
+
+    /**
+     * Returns the hash of a token. Only the hash is stored in the database, so the tokens can't be read from it.
+     *
+     * @param string $token
+     * @return string
+     */
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
+     * Returns true if the stored token value is a hash, as created by hashToken(). Tokens created before the tokens
+     * were hashed are stored as 32-character strings.
+     *
+     * @param string $storedToken
+     * @return bool
+     */
+    public static function isHashedToken(string $storedToken): bool
+    {
+        return preg_match('/^[0-9a-f]{64}$/', $storedToken) === 1;
     }
 }
