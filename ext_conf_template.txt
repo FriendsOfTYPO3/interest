@@ -15,3 +15,6 @@ log = 0
 
 # cat=Logging; type=int+; label=Logging threshold: The lower limit in execution time above which logging is enabled.
 logMs = 0
+
+# cat=Logging; type=boolean; label=Log credentials: Keep passwords, tokens, and cookies in the database log. Only enable this temporarily, for debugging.
+logCredentials = 0
