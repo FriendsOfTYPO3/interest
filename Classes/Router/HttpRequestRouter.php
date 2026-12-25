@@ -130,17 +130,14 @@ class HttpRequestRouter
             $trace = array_merge(
                 $trace,
                 [
-                    $currentThrowable->getMessage() => array_merge([
-                        [
-                            'file' => $currentThrowable->getFile(),
-                            'line' => $currentThrowable->getLine(),
-                        ],
-                        $throwable->getTrace(),
-                    ]),
+                    $currentThrowable->getMessage() => [[
+                        'file' => $currentThrowable->getFile(),
+                        'line' => $currentThrowable->getLine(),
+                    ], $currentThrowable->getTrace()],
                 ]
             );
 
-            $currentThrowable = $throwable->getPrevious();
+            $currentThrowable = $currentThrowable->getPrevious();
         } while ($currentThrowable);
 
         return $trace;
