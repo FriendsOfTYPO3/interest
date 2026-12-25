@@ -15,7 +15,7 @@ REST API
 Basic request URL
 =================
 
-Requests to the REST API usually follows a simple pattern, where all of the
+Requests to the REST API usually follow a simple pattern, where all of the
 parts, except from the endpoint, are optional or can be supplied elsewhere:
 
 .. code-block:: text
@@ -50,8 +50,8 @@ They can also be supplied in the query string:
 Authentication
 ==============
 
-..  versionadded:: 10.2
-    Since version 4.1, requests can be made with `basic` or `basic`
+..  versionadded:: 4.1
+    Requests can be made with `basic` or `bearer`
     authentication. Previously, `basic` authentication was only available when
     retrieving a `bearer` token through the `authenticate` endpoint.
 
@@ -148,8 +148,8 @@ using :ref:`\`basic\` authentication <implementing-rest-authentication-basic>`.
         -v 'https://example.org/rest/authenticate'
 
 .. note::
-   `authenticate` is a special endpoint used when retrieving a token. For
-   obvious reasons, it only supports `basic` authentication.
+   `authenticate` is a special endpoint used when retrieving a token. The request
+   must use the `POST` method.
 
 This request will return a JSON response body including a token that can be
 used on subsequent requests:
@@ -157,6 +157,10 @@ used on subsequent requests:
 .. code-block:: json
 
    {"success":true,"token":"f3c0946fb05aae4ad50897e9060ab4e8"}
+
+The token expires after the time set in the
+:ref:`Token lifetime <extension-conf-properties-rest>` setting. Store it safely:
+only a hash of the token is saved in TYPO3, so it can't be retrieved again.
 
 .. _implementing-rest-authentication-bearer-authentication:
 
@@ -172,6 +176,34 @@ request:
         -H 'Authorization: bearer f3c0946fb05aae4ad50897e9060ab4e8' \
         -v 'https://example.org/rest/pages/testPage' \
         -d '{"data":{"title":"Test Name","pid":"siteRootPage"}}'
+
+.. _implementing-rest-body:
+
+Request Body
+============
+
+The request body is a JSON object with these properties:
+
+**data**
+   The record data. See: :ref:`implementing-data`
+
+**metaData**
+   *(Optional)* Metadata for the request. See: :ref:`userts-accessing-metadata`
+
+**table**, **remoteId**, **language**, **workspace**
+   *(Optional)* Can be supplied here if they are not a part of the URL.
+
+.. code-block:: json
+
+   {
+      "data": {
+         "title": "Test Name",
+         "pid": "siteRootPage"
+      },
+      "metaData": {
+         "market": "Norway"
+      }
+   }
 
 .. _implementing-rest-methods:
 
@@ -212,6 +244,90 @@ Delete a record.
         -H 'Authorization: bearer f3c0946fb05aae4ad50897e9060ab4e8' \
         -v 'https://example.org/rest/pages/testPage'
 
+.. _implementing-rest-responses:
+
+Responses
+=========
+
+All responses are JSON objects. The property `success` tells you if the request
+was successful, and `message` contains a description:
+
+.. code-block:: json
+
+   {
+      "success": false,
+      "message": "The remote ID \"testPage\" already exists. (1635780292790)"
+   }
+
+.. _implementing-rest-responses-status:
+
+HTTP Status Codes
+-----------------
+
+**200**
+   The request was successful. This also applies if the operation was
+   :ref:`deferred <what-it-does-track-relations-and-defer>` or skipped because it
+   is identical to the previous one.
+**207**
+   One or more operations in a batch request failed. See
+   :ref:`implementing-rest-responses-batch`.
+**400**
+   The request contained no data or invalid data, or TYPO3 couldn't save the
+   record.
+**401**
+   Authentication failed, or the bearer token is invalid or has expired.
+**404**
+   The remote ID doesn't exist, e.g. when updating or deleting a record.
+**405**
+   The HTTP method is not supported.
+**409**
+   There was a conflict, e.g. because the remote ID already exists when creating
+   a record, or because the data contains a field that doesn't exist.
+**500**
+   An unexpected error occurred, e.g. because the request body isn't valid JSON.
+   If TYPO3 is running in Development context, the property `trace` contains the
+   stack trace.
+
+.. _implementing-rest-responses-batch:
+
+Failed Operations in Batch Requests
+-----------------------------------
+
+If one or more operations in a :ref:`batch request <implementing-data-batch>`
+fail, the others are still completed. The response has the status code 207 and
+the result of each operation, by table, remote ID, language, and workspace:
+
+.. code-block:: json
+
+   {
+      "success": false,
+      "message": "1 operations failed while 1 operations completed successfully.",
+      "statuses": {
+         "pages": {
+            "Page-1": {
+               "": {
+                  "": {
+                     "success": true
+                  }
+               }
+            },
+            "Page-2": {
+               "": {
+                  "": {
+                     "success": false,
+                     "code": 409,
+                     "message": "The remote ID \"Page-2\" already exists. (1635780292790)"
+                  }
+               }
+            }
+         }
+      },
+      "total": 2,
+      "successful": 1,
+      "unsuccessful": 1
+   }
+
+.. _implementing-rest-headers:
 
 Optional HTTP Headers
 =====================

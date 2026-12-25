@@ -17,7 +17,7 @@ EXT:interest
    extension tracks relations, so records can be inserted in any order. Uses
    remote ID mapping so you don't have to keep track of what UID a record has
    gotten after import. Data is inserted using backend APIs as if a real human
-   did it, so you can can inspect the record history and undo actions.
+   did it, so you can inspect the record history and undo actions.
 
 :Keywords:
    import, data, cli, rest, datahandler
@@ -49,7 +49,7 @@ a GNU/GPL CMS/Framework available from `typo3.org <https://typo3.org/>`_ .
 For Contributors
 ================
 
-You are welcome to help improve this guide if you missing something.
+You are welcome to help improve this guide if you are missing something.
 Just click on "Edit me on GitHub" on the top right to submit your change request
 or `report a problem <https://github.com/friendsoftypo3/interest/issues/new>`__.
 
@@ -62,6 +62,7 @@ Table of Contents
    :glob:
 
    Introduction/Index
+   Installation/Index
    Configuration/Index
    Implementing/Index
    Sitemap

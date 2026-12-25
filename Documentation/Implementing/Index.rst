@@ -23,7 +23,7 @@ Implementing
 Choosing REST or CLI?
 =====================
 
-The extension supports both REST and CLI (Command Line Interface) endpoints.
+The extension supports REST, CLI (Command Line Interface), and webhook endpoints.
 Which one you use depends on your needs, but here's the way we usually keep
 them apart:
 
@@ -31,11 +31,11 @@ them apart:
   environment. This is good for situations where you need more advanced parsing
   and transformation of input data.
 * Use **REST** when the data source is external and supports REST export.
-  `DataCater <https://datacater.io/?utm_source=ext_interest>`__ is an ETA
+  `DataCater <https://datacater.io/?utm_source=ext_interest>`__ is an ETL
   (Extract Transform Load) service that integrates well with the Interest
   extension's REST API.
 * Use **Webhook** to utilize TYPO3's built-in reactions support to authenticate
-   a *REST*-like request (see above).
+  a *REST*-like request (see above).
 
 .. _common-properties:
 
@@ -65,7 +65,7 @@ that you will be using:
    .. code-block:: json
 
       {
-         "title": "What are your inteRESTed in?",
+         "title": "What are you inteRESTed in?",
          "item_count": 100,
          "images": [
             "Reference-File-543",

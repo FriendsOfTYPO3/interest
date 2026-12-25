@@ -7,7 +7,7 @@
 >
     <extension class="\T3Docs\Typo3DocsTheme\DependencyInjection\Typo3DocsThemeExtension"
                project-home="https://github.com/friendsoftypo3/interest"
-               project-contact="info@pixelant.net"
+               project-contact="git@mabolek.dev"
                project-repository="https://github.com/friendsoftypo3/interest"
                project-issues="https://github.com/friendsoftypo3/interest/issues"
                edit-on-github-branch="master"
@@ -16,6 +16,6 @@
     />
     <project title="Interest"
              release="latest"
-             copyright="2023 by Pixelant.net"
+             copyright="2023–2024 by Pixelant.net, 2025– by Mathias Bolt Lesniak"
     />
 </guides>
