@@ -1,77 +1,99 @@
 <?php
 
+declare(strict_types=1);
+
 namespace FriendsOfTYPO3\Interest\Tests\Unit\Reaction;
 
 use FriendsOfTYPO3\Interest\Reaction\CreateUpdateDeleteReaction;
+use FriendsOfTYPO3\Interest\RequestHandler\CreateOrUpdateRequestHandler;
+use FriendsOfTYPO3\Interest\RequestHandler\CreateRequestHandler;
+use FriendsOfTYPO3\Interest\RequestHandler\DeleteRequestHandler;
+use FriendsOfTYPO3\Interest\RequestHandler\UpdateRequestHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Reactions\Model\ReactionInstruction;
+use TYPO3\CMS\Reactions\Reaction\ReactionInterface;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
+/**
+ * The tests are skipped if typo3/cms-reactions is not installed.
+ */
+#[RequiresMethod(ReactionInterface::class, 'react')]
 class CreateUpdateDeleteReactionTest extends UnitTestCase
 {
-    protected ServerRequestInterface $request;
-
-    protected function setUp(): void
+    public static function requestHandlerDataProvider(): array
     {
-        parent::setUp();
+        return [
+            'POST' => ['POST', CreateRequestHandler::class],
+            'PUT' => ['PUT', UpdateRequestHandler::class],
+            'PATCH' => ['PATCH', CreateOrUpdateRequestHandler::class],
+            'DELETE' => ['DELETE', DeleteRequestHandler::class],
+            'lowercase method' => ['patch', CreateOrUpdateRequestHandler::class],
+        ];
+    }
 
-        $stream = fopen('php://memory', 'r+');
-        fwrite($stream, '');
-        rewind($stream);
+    /**
+     * @param class-string $requestHandlerClassName
+     */
+    #[Test]
+    #[DataProvider('requestHandlerDataProvider')]
+    public function reactReturnsResponseFromRequestHandlerForMethod(
+        string $method,
+        string $requestHandlerClassName
+    ): void {
+        $response = $this->createMock(ResponseInterface::class);
 
-        $this->request = new ServerRequest(
-            'http://www.example.com/typo3/reaction/70e05c6e-7025-4e87-932d-dc50ba50e121',
-            'POST',
-            $stream
-        );
+        $requestHandler = $this->createMock($requestHandlerClassName);
+
+        $requestHandler
+            ->expects(self::once())
+            ->method('handle')
+            ->willReturn($response);
+
+        GeneralUtility::addInstance($requestHandlerClassName, $requestHandler);
+
+        self::assertSame($response, $this->react(['method' => $method]));
+    }
+
+    public static function invalidPayloadDataProvider(): array
+    {
+        return [
+            'empty payload' => [[], 'Empty payload or JSON parse error.'],
+            'no method' => [['table' => 'pages'], 'No method provided'],
+            'unsupported method' => [['method' => 'GET'], 'Method not allowed.'],
+        ];
     }
 
     #[Test]
-    public function reactRoutesToCorrectActionWithPayload(): void
+    #[DataProvider('invalidPayloadDataProvider')]
+    public function reactReturnsErrorResponseForInvalidPayload(array $payload, string $expectedMessage): void
     {
-        if (!ExtensionManagementUtility::isLoaded('reactions')) {
-            self::markTestSkipped('typo3/cms-reactions not installed');
+        $response = $this->react($payload);
 
-            return;
-        }
-
-        foreach (
-            [
-                'POST' => 'Create',
-                'PUT' => 'Update',
-                'PATCH' => 'CreateOrUpdate',
-                'DELETE' => 'Delete',
-            ] as $method => $action
-        ) {
-            $this->addRequestHandlerToGeneralUtility($action);
-
-            (new CreateUpdateDeleteReaction())->react(
-                $this->request,
-                [
-                    'method' => $method,
-                ],
-                // @phpstan-ignore-next-line
-                $this->createMock(ReactionInstruction::class)
-            );
-        }
+        self::assertSame(405, $response->getStatusCode());
+        self::assertSame(
+            ['success' => false, 'message' => $expectedMessage],
+            json_decode((string)$response->getBody(), true)
+        );
     }
 
-    public function addRequestHandlerToGeneralUtility(string $action): void
+    protected function react(array $payload): ResponseInterface
     {
-        $fqcn = 'Pixelant\\Interest\\RequestHandler\\' . $action . 'RequestHandler';
+        $eventDispatcher = $this->createMock(EventDispatcher::class);
 
-        $mock = $this->createMock($fqcn);
+        $eventDispatcher
+            ->method('dispatch')
+            ->willReturnArgument(0);
 
-        $mock
-            ->expects(self::once())
-            ->method('handle')
-            ->willReturn($this->createMock(ResponseInterface::class));
-
-        GeneralUtility::addInstance($fqcn, $mock);
+        return (new CreateUpdateDeleteReaction($eventDispatcher))->react(
+            new ServerRequest('http://www.example.com/typo3/reaction/70e05c6e-7025-4e87-932d-dc50ba50e121', 'POST'),
+            $payload,
+            new ReactionInstruction([])
+        );
     }
 }
