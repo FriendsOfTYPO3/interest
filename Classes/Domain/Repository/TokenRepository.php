@@ -75,7 +75,8 @@ class TokenRepository extends AbstractRepository
                 'crdate' => time(),
                 'token' => $token,
                 'be_user' => $id,
-                'expiry' => time() + $tokenLifetime,
+                // Zero means no expiry.
+                'expiry' => $tokenLifetime === 0 ? 0 : time() + $tokenLifetime,
             ])
             ->executeStatement();
 
