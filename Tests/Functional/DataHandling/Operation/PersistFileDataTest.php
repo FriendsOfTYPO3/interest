@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Functional\DataHandling\Operation;
 
+use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
+use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
@@ -53,6 +56,8 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
     protected function tearDown(): void
     {
         unset($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['interestTest']);
+
+        $this->setExtensionConfiguration([]);
 
         parent::tearDown();
     }
@@ -121,5 +126,115 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
         } finally {
             $extensionConfiguration->set('interest', ['handleEmptyFile' => '0']);
         }
+    }
+
+    #[Test]
+    public function existingFileIsKeptIfHandleExistingFileIsCancel(): void
+    {
+        $this->setExtensionConfiguration(['handleExistingFile' => 'cancel']);
+
+        $uid = $this->createFileFromData('CancelFile1', 'cancelFile.txt', 'First file');
+
+        $exceptionThrown = false;
+
+        try {
+            $this->createFileFromData('CancelFile2', 'cancelFile.txt', 'Second file');
+        } catch (IdentityConflictException) {
+            $exceptionThrown = true;
+        }
+
+        self::assertTrue($exceptionThrown, 'Creating a file with the name of an existing file throws an exception');
+
+        $file = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($uid);
+
+        self::assertSame('First file', $file->getContents(), 'Existing file is unchanged');
+        self::assertSame(
+            0,
+            GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->get('CancelFile2'),
+            'Remote ID is not mapped'
+        );
+    }
+
+    #[Test]
+    public function newFileIsRenamedIfHandleExistingFileIsRename(): void
+    {
+        $this->setExtensionConfiguration(['handleExistingFile' => 'rename']);
+
+        $uid1 = $this->createFileFromData('RenameFile1', 'renameFile.txt', 'First file');
+        $uid2 = $this->createFileFromData('RenameFile2', 'renameFile.txt', 'Second file');
+
+        self::assertNotSame($uid1, $uid2, 'New file is created');
+
+        $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+        $file1 = $resourceFactory->getFileObject($uid1);
+        $file2 = $resourceFactory->getFileObject($uid2);
+
+        self::assertSame('renameFile.txt', $file1->getName(), 'Existing file keeps its name');
+        self::assertSame('First file', $file1->getContents(), 'Existing file is unchanged');
+        self::assertSame('renameFile_01.txt', $file2->getName(), 'New file is renamed');
+        self::assertSame('Second file', $file2->getContents(), 'New file has new content');
+    }
+
+    #[Test]
+    public function existingFileIsReplacedIfHandleExistingFileIsReplace(): void
+    {
+        $this->setExtensionConfiguration(['handleExistingFile' => 'replace']);
+
+        $uid1 = $this->createFileFromData('ReplaceFile1', 'replaceFile.txt', 'First file');
+        $uid2 = $this->createFileFromData('ReplaceFile2', 'replaceFile.txt', 'Second file');
+
+        self::assertSame($uid1, $uid2, 'Existing file is used');
+
+        $file = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($uid1);
+
+        self::assertSame('replaceFile.txt', $file->getName(), 'Existing file keeps its name');
+        self::assertSame('Second file', $file->getContents(), 'Existing file has new content');
+
+        $temporaryFolder = $file->getParentFolder()->getSubfolder('_temp_');
+
+        self::assertSame([], $temporaryFolder->getFiles(), 'Temporary file is deleted');
+    }
+
+    /**
+     * Creates a sys_file record from base64-encoded file data.
+     *
+     * @return int The UID of the file.
+     */
+    protected function createFileFromData(string $remoteId, string $name, string $content): int
+    {
+        (new CreateRecordOperation(
+            new RecordRepresentation(
+                [
+                    'fileData' => base64_encode($content),
+                    'name' => $name,
+                ],
+                new RecordInstanceIdentifier('sys_file', $remoteId)
+            )
+        ))();
+
+        return GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->get($remoteId);
+    }
+
+    /**
+     * Sets the extension configuration. Settings that are not in $configuration get their default value.
+     *
+     * @param array<string, string> $configuration
+     */
+    protected function setExtensionConfiguration(array $configuration): void
+    {
+        GeneralUtility::makeInstance(ExtensionConfiguration::class)->set(
+            'interest',
+            array_merge(
+                [
+                    'entryPoint' => 'rest',
+                    'tokenLifetime' => '86400',
+                    'handleExistingFile' => 'cancel',
+                    'handleEmptyFile' => '0',
+                    'log' => '0',
+                    'logMs' => '0',
+                ],
+                $configuration
+            )
+        );
     }
 }
