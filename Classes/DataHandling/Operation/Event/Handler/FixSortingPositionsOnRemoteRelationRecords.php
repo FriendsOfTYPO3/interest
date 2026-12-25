@@ -115,15 +115,13 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
             RelationSortingAsMetaData::class
         ) ?? [];
 
-        foreach ($orderingIntents as $fieldName => $orderingIntent) {
-            if (in_array($localRemoteId, $orderingIntent, true)) {
-                break;
-            }
-        }
+        $fieldOrderingIntent = $this->findOrderingIntentContainingRemoteId($orderingIntents, $localRemoteId);
 
-        if (!isset($fieldName) || !isset($orderingIntent)) {
+        if ($fieldOrderingIntent === null) {
             return [];
         }
+
+        [$fieldName, $orderingIntent] = $fieldOrderingIntent;
 
         $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
             $table,
@@ -139,7 +137,7 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
             $fieldConfiguration['type'] === 'group'
                 ? $fieldConfiguration['allowed']
                 : $fieldConfiguration['foreign_table'],
-            $fieldConfiguration['MM'],
+            $fieldConfiguration['MM'] ?? '',
             $relationId,
             $table,
             $fieldConfiguration
@@ -147,35 +145,50 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
 
         $relations = $relationHandler->getFromDB();
 
-        $prefixTable = (
-            $fieldConfiguration['type'] === 'group'
-            && (
-                $fieldConfiguration['allowed'] === '*'
-                || str_contains((string)$fieldConfiguration['foreign_table'], ',')
-            )
-        );
+        $prefixTable = TcaUtility::hasRelationToMultipleTables($table, $fieldName);
 
         $flattenedRelations = $this->flattenRelations($relations, $prefixTable);
 
         $orderedUids = $this->convertOrderingIntentToOrderedUids($orderingIntent, $prefixTable);
 
-        $orderedRelations = array_merge(
-            $orderedUids,
-            array_diff($orderedUids, $flattenedRelations)
-        );
-
-        // Save some time by not updating correctly ordered arrays.
-        if ($orderedUids === array_slice($orderedRelations, 0, count($orderedUids))) {
+        // Save some time by not updating relations that are already in the intended order.
+        if (array_values(array_intersect($flattenedRelations, $orderedUids)) === $orderedUids) {
             return [];
         }
+
+        // Relations that are not in the ordering intent keep their order after the ordered relations.
+        $orderedRelations = array_merge(
+            $orderedUids,
+            array_values(array_diff($flattenedRelations, $orderedUids))
+        );
 
         return [
             $table => [
                 (string)$relationId => [
-                    $fieldName => $orderedRelations,
+                    // Comma-separated, as DataHandler doesn't accept arrays for all field types, e.g. "category".
+                    $fieldName => implode(',', $orderedRelations),
                 ],
             ],
         ];
+    }
+
+    /**
+     * Returns the field name and ordering intent of the field whose ordering intent contains the remote ID.
+     *
+     * @param array<string, string[]> $orderingIntents Ordering intents keyed by field name.
+     * @param string $remoteId
+     * @return array{0: string, 1: string[]}|null Field name and ordering intent, or null if no ordering intent
+     *                                            contains the remote ID.
+     */
+    protected function findOrderingIntentContainingRemoteId(array $orderingIntents, string $remoteId): ?array
+    {
+        foreach ($orderingIntents as $fieldName => $orderingIntent) {
+            if (in_array($remoteId, $orderingIntent, true)) {
+                return [$fieldName, $orderingIntent];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -196,16 +209,19 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
                 $relationIds = explode(',', (string)$relationIds);
             }
 
-            $foreignTable = $fieldConfiguration['foreign_table'] ?? null;
+            $fieldForeignTable = $fieldConfiguration['foreign_table'] ?? null;
             if (
                 $fieldConfiguration['type'] === 'group'
                 && $fieldConfiguration['allowed'] !== '*'
                 && !str_contains((string)$fieldConfiguration['allowed'], ',')
             ) {
-                $foreignTable = $fieldConfiguration['allowed'];
+                $fieldForeignTable = $fieldConfiguration['allowed'];
             }
 
             foreach ($relationIds as $relationId) {
+                $foreignTable = $fieldForeignTable;
+
+                // In fields relating to multiple tables, each relation is prefixed with its table, e.g. "pages_123".
                 if ($fieldConfiguration['type'] === 'group' && $foreignTable === null) {
                     $parts = explode('_', (string)$relationId);
                     $relationId = array_pop($parts);
