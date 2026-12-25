@@ -63,10 +63,10 @@ Behavior
 
    **0**
       Treat as any other file. You can also use this option if you want to
-      handle empty files with a custom
-      :php:`FriendsOfTYPO3\Interest\DataHandling\Operation\Event\BeforeRecordOperationEvent`.
-      Just make sure your EventHandler it is executed after
-      :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\PersistFileDataEventHandler`.
+      handle empty files with a custom event handler for
+      :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent`.
+      Just make sure your event handler is executed after
+      :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\PersistFileData`.
    **1**
       Stop processing the record. This might result in pending relation records
       that will never be resolved in the database, but if that's OK for you it
@@ -77,19 +77,23 @@ Behavior
 .. confval:: Handle Existing Files
 
    :Required: true
-   :Type: string from :php:`TYPO3\CMS\Core\Resource\DuplicationBehavior`
+   :Type: string from :php:`\TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior`
    :Default: cancel
    :Key: `handleExistingFile`
 
-   How to handle files that already exist in the filesystem. Uses the same
-   configuration options as :php:`TYPO3\CMS\Core\Resource\DuplicationBehavior`:
+   How to handle files that already exist in the filesystem when a file is
+   created. Uses the same
+   configuration options as :php:`\TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior`:
 
    **cancel**
       Fail with exception.
    **rename**
       Rename the new file.
    **replace**
-      Replace the existing file.
+      Replace the existing file. The new file is temporarily stored in the
+      folder :file:`_temp_` within the
+      :ref:`file upload folder <confval-persistence-fileuploadfolderpath>`. The
+      folder is created if it doesn't exist.
 
 .. _extension-conf-properties-log:
 
@@ -111,9 +115,11 @@ Logging of REST calls, including request and response data and execution time.
    **0**
       Disabled. No logging.
    **1**
-      Log in response headers
+      Log the execution time in milliseconds in the response header
+      `x-typo3-interest-ms`.
    **2**
-      Log in database.
+      Log the execution time, request, and response in the database table
+      `tx_interest_log`.
    **3**
       Log in both response headers and database.
 
@@ -123,7 +129,7 @@ Logging of REST calls, including request and response data and execution time.
    :Type: int
    :Default: 0
    :Key: `logMs`
-   :Environment variable: `APP_INTEREST_LOGMS`
+   :Environment variable: `APP_INTEREST_LOG_MS`
 
    The execution time in milliseconds above which logging is enabled.
 
