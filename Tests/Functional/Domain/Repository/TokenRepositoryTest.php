@@ -78,6 +78,17 @@ class TokenRepositoryTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function tokenIsStoredAsHash(): void
+    {
+        $token = $this->subject->createTokenForBackendUser(1);
+
+        $storedToken = $this->getTokenRow()['token'];
+
+        self::assertNotSame($token, $storedToken, 'Token is not stored in plain text.');
+        self::assertSame(hash('sha256', $token), $storedToken, 'Token is stored as SHA-256 hash.');
+    }
+
+    #[Test]
     public function tokenWithLifetimeZeroDoesNotExpire(): void
     {
         putenv('APP_INTEREST_TOKEN_TTL=0');
