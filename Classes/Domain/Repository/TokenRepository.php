@@ -56,6 +56,8 @@ class TokenRepository extends AbstractRepository
      */
     public function createTokenForBackendUser(int $id): string
     {
+        $this->deleteExpiredTokens();
+
         $token = GeneralUtility::makeInstance(Random::class)
             ->generateRandomHexString(32);
 
@@ -81,6 +83,24 @@ class TokenRepository extends AbstractRepository
             ->executeStatement();
 
         return $token;
+    }
+
+    /**
+     * Deletes expired tokens. Tokens with zero expiry never expire.
+     *
+     * @return int The number of deleted tokens.
+     */
+    public function deleteExpiredTokens(): int
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        return $queryBuilder
+            ->delete(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->gt('expiry', 0),
+                $queryBuilder->expr()->lte('expiry', time())
+            )
+            ->executeStatement();
     }
 
     /**
