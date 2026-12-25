@@ -47,7 +47,7 @@ abstract class AbstractRecordRequestHandlerTestCase extends FunctionalTestCase
         $this
             ->getConnectionPool()
             ->getConnectionForTable('tx_interest_api_token')
-            ->executeQuery('INSERT INTO tx_interest_api_token SET be_user = 1, token = \'' . self::BEARER_TOKEN . '\'');
+            ->insert('tx_interest_api_token', ['be_user' => 1, 'token' => self::BEARER_TOKEN]);
     }
 
     public static function requestAuthenticationDataProvider(): array
