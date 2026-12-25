@@ -8,6 +8,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
 use FriendsOfTYPO3\Interest\RequestHandler\CreateOrUpdateRequestHandler;
 use FriendsOfTYPO3\Interest\RequestHandler\CreateRequestHandler;
 use FriendsOfTYPO3\Interest\RequestHandler\DeleteRequestHandler;
+use FriendsOfTYPO3\Interest\RequestHandler\Exception\AbstractRequestHandlerException;
 use FriendsOfTYPO3\Interest\RequestHandler\ExceptionConverter\OperationToRequestHandlerExceptionConverter;
 use FriendsOfTYPO3\Interest\RequestHandler\UpdateRequestHandler;
 use FriendsOfTYPO3\Interest\Router\Event\HttpRequestRouterHandleByEvent;
@@ -72,38 +73,24 @@ class CreateUpdateDeleteReaction implements ReactionInterface
         );
 
         try {
-            switch (strtoupper((string)$event->getRequest()->getMethod())) {
-                case 'POST':
-                    return GeneralUtility::makeInstance(
-                        CreateRequestHandler::class,
-                        $event->getEntryPointParts(),
-                        $event->getRequest(),
-                        $payload
-                    )->handle();
-                case 'PUT':
-                    return GeneralUtility::makeInstance(
-                        UpdateRequestHandler::class,
-                        $event->getEntryPointParts(),
-                        $event->getRequest(),
-                        $payload
-                    )->handle();
-                case 'PATCH':
-                    return GeneralUtility::makeInstance(
-                        CreateOrUpdateRequestHandler::class,
-                        $event->getEntryPointParts(),
-                        $event->getRequest(),
-                        $payload
-                    )->handle();
-                case 'DELETE':
-                    return GeneralUtility::makeInstance(
-                        DeleteRequestHandler::class,
-                        $event->getEntryPointParts(),
-                        $event->getRequest(),
-                        $payload
-                    )->handle();
-            }
+            $response = $this->handleByMethod($event, $payload);
         } catch (AbstractException $dataHandlingException) {
-            throw OperationToRequestHandlerExceptionConverter::convert($dataHandlingException, $request);
+            $requestHandlerException = OperationToRequestHandlerExceptionConverter::convert(
+                $dataHandlingException,
+                $request
+            );
+
+            if (!$requestHandlerException instanceof AbstractRequestHandlerException) {
+                throw $requestHandlerException;
+            }
+
+            return $this->createErrorResponse($requestHandlerException);
+        } catch (AbstractRequestHandlerException $requestHandlerException) {
+            return $this->createErrorResponse($requestHandlerException);
+        }
+
+        if ($response instanceof ResponseInterface) {
+            return $response;
         }
 
         return GeneralUtility::makeInstance(
@@ -113,6 +100,53 @@ class CreateUpdateDeleteReaction implements ReactionInterface
                 'message' => 'Method not allowed.',
             ],
             405
+        );
+    }
+
+    /**
+     * Passes the payload to the request handler for the request method.
+     *
+     * @param HttpRequestRouterHandleByEvent $event
+     * @param array $payload
+     * @return ResponseInterface|null Null if the request method is not supported.
+     */
+    protected function handleByMethod(HttpRequestRouterHandleByEvent $event, array $payload): ?ResponseInterface
+    {
+        $handlerClassName = match (strtoupper($event->getRequest()->getMethod())) {
+            'POST' => CreateRequestHandler::class,
+            'PUT' => UpdateRequestHandler::class,
+            'PATCH' => CreateOrUpdateRequestHandler::class,
+            'DELETE' => DeleteRequestHandler::class,
+            default => null,
+        };
+
+        if ($handlerClassName === null) {
+            return null;
+        }
+
+        return GeneralUtility::makeInstance(
+            $handlerClassName,
+            $event->getEntryPointParts(),
+            $event->getRequest(),
+            $payload
+        )->handle();
+    }
+
+    /**
+     * Returns a JSON error response with the exception's message and HTTP status code, as for REST requests.
+     *
+     * @param AbstractRequestHandlerException $exception
+     * @return ResponseInterface
+     */
+    protected function createErrorResponse(AbstractRequestHandlerException $exception): ResponseInterface
+    {
+        return GeneralUtility::makeInstance(
+            JsonResponse::class,
+            [
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ],
+            $exception->getCode()
         );
     }
 }

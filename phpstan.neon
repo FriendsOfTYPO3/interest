@@ -25,4 +25,5 @@ parameters:
     - Classes/Reaction/CreateUpdateDeleteReaction.php
     - Configuration/TCA/Overrides/sys_reaction.php
     - Tests/Acceptance/
+    - Tests/Functional/Reaction/CreateUpdateDeleteReactionTest.php
     - Tests/Unit/Reaction/CreateUpdateDeleteReactionTest.php
