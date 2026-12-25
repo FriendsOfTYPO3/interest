@@ -22,7 +22,7 @@ abstract class AbstractUpdateWizard implements UpgradeWizardInterface
      */
     public function getIdentifier(): string
     {
-        return self::IDENTIFIER;
+        return static::IDENTIFIER;
     }
 
     /**
@@ -30,7 +30,7 @@ abstract class AbstractUpdateWizard implements UpgradeWizardInterface
      */
     public function getTitle(): string
     {
-        return self::TITLE;
+        return static::TITLE;
     }
 
     /**
@@ -38,7 +38,7 @@ abstract class AbstractUpdateWizard implements UpgradeWizardInterface
      */
     public function getDescription(): string
     {
-        return self::DESCRIPTION;
+        return static::DESCRIPTION;
     }
 
     /**
