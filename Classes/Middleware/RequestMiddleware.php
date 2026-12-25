@@ -48,24 +48,25 @@ class RequestMiddleware implements MiddlewareInterface
 
             $executionTime = (int)(round(microtime(true) * 1000) - $executionStart);
 
-            $this->logRequest($request, $response, $executionTime);
-
-            return $response;
+            return $this->logRequest($request, $response, $executionTime);
         }
 
         return $handler->handle($request);
     }
 
     /**
+     * Logs the request in the database and adds the execution time header to the response, if enabled.
+     *
      * @param ServerRequestInterface $request
      * @param ResponseInterface $response
      * @param int $executionTime
+     * @return ResponseInterface The response, with the execution time header if header logging is enabled.
      */
     protected function logRequest(
         ServerRequestInterface $request,
         ResponseInterface $response,
         int $executionTime
-    ): void {
+    ): ResponseInterface {
         /** @var ConfigurationProvider $configuration */
         $configuration = GeneralUtility::makeInstance(ConfigurationProvider::class);
         if ($configuration->isLoggingEnabledForExecutionTime($executionTime)) {
@@ -97,5 +98,7 @@ class RequestMiddleware implements MiddlewareInterface
                     ->executeStatement();
             }
         }
+
+        return $response;
     }
 }
