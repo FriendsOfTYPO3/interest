@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Tests\Functional\RequestHandler;
 
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Domain\Repository\TokenRepository;
 use FriendsOfTYPO3\Interest\Tests\Functional\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -47,7 +48,10 @@ abstract class AbstractRecordRequestHandlerTestCase extends FunctionalTestCase
         $this
             ->getConnectionPool()
             ->getConnectionForTable('tx_interest_api_token')
-            ->insert('tx_interest_api_token', ['be_user' => 1, 'token' => self::BEARER_TOKEN]);
+            ->insert(
+                TokenRepository::TABLE_NAME,
+                ['be_user' => 1, 'token' => TokenRepository::hashToken(self::BEARER_TOKEN)]
+            );
     }
 
     public static function requestAuthenticationDataProvider(): array
