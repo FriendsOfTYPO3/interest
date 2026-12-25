@@ -128,11 +128,11 @@ class HttpRequestRouter
                     $currentThrowable->getMessage() => [[
                         'file' => $currentThrowable->getFile(),
                         'line' => $currentThrowable->getLine(),
-                    ], $throwable->getTrace()],
+                    ], $currentThrowable->getTrace()],
                 ]
             );
 
-            $currentThrowable = $throwable->getPrevious();
+            $currentThrowable = $currentThrowable->getPrevious();
         } while ($currentThrowable);
 
         return $trace;
