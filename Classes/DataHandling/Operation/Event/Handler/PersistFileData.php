@@ -39,6 +39,11 @@ use TYPO3\CMS\Core\Utility\StringUtility;
  */
 class PersistFileData implements RecordOperationEventHandlerInterface
 {
+    /**
+     * Name of the folder for temporary files in the file upload folder.
+     */
+    protected const TEMPORARY_FOLDER_NAME = '_temp_';
+
     protected RemoteIdMappingRepository $mappingRepository;
 
     protected AbstractRecordOperationEvent $event;
@@ -104,7 +109,9 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         $this->mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
 
         if ($replaceFile) {
-            $downloadFolder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier('0:fileadmin/_temp_/');
+            $downloadFolder = $this->getTemporaryFolder($storagePath);
+
+            $fileBaseName = $this->getUniqueFileName($fileBaseName, $downloadFolder);
         }
 
         $file = $this->getFileWithContent($data, $downloadFolder, $fileBaseName);
@@ -112,12 +119,14 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         if ($replaceFile) {
             $temporaryFile = $file;
 
-            $file = $storage->replaceFile(
-                $replaceFile,
-                $file->getForLocalProcessing()
-            );
-
-            $temporaryFile->delete();
+            try {
+                $file = $storage->replaceFile(
+                    $replaceFile,
+                    $temporaryFile->getForLocalProcessing()
+                );
+            } finally {
+                $temporaryFile->delete();
+            }
         }
 
         unset($data['fileData']);
@@ -318,6 +327,24 @@ class PersistFileData implements RecordOperationEventHandlerInterface
     }
 
     /**
+     * Returns the folder for temporary files when replacing an existing file. The folder is created in the file upload
+     * folder if it doesn't exist.
+     *
+     * @param string $storagePath The combined identifier of the file upload folder.
+     * @return Folder
+     */
+    protected function getTemporaryFolder(string $storagePath): Folder
+    {
+        $uploadFolder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($storagePath);
+
+        if ($uploadFolder->hasFolder(self::TEMPORARY_FOLDER_NAME)) {
+            return $uploadFolder->getSubfolder(self::TEMPORARY_FOLDER_NAME);
+        }
+
+        return $uploadFolder->createFolder(self::TEMPORARY_FOLDER_NAME);
+    }
+
+    /**
      * Retrieves a file from a MediaHelper-compatible URL.
      *
      * @param string $url
@@ -445,8 +472,10 @@ class PersistFileData implements RecordOperationEventHandlerInterface
      */
     protected function handleExistingFile(string $fileBaseName, Folder $downloadFolder): array
     {
-        $handleExistingFile = GeneralUtility::makeInstance(ExtensionConfiguration::class)
-            ->get('interest', 'handleExistingFile') ?? DuplicationBehavior::CANCEL;
+        $handleExistingFile = DuplicationBehavior::tryFrom(
+            (string)(GeneralUtility::makeInstance(ExtensionConfiguration::class)
+                ->get('interest', 'handleExistingFile') ?? '')
+        ) ?? DuplicationBehavior::CANCEL;
 
         if ($handleExistingFile === DuplicationBehavior::CANCEL) {
             throw new IdentityConflictException(
