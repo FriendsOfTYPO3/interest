@@ -18,9 +18,7 @@ class DeleteRemoteIdForDeletedFile
     }
 
     /**
-     * Removes the file.
-     *
-     * Can be moved into __invoke once we drop support for TYPO3 v9.
+     * Removes the remote ID of the file, if it has one.
      *
      * @param File $file
      */
