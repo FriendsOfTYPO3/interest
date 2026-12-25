@@ -6,9 +6,9 @@
 Webhook (Reaction)
 ==================
 
-TYPO3 v12 adds the possibility to receive webhooks and react to them with
-*reactions* using the `typo3/cms-reactions` core extension. When it is
-installed, the Interest extension can use a webhook as a wrapper for a REST
+TYPO3 can receive webhooks and react to them with *reactions* using the
+`typo3/cms-reactions` system extension. When it is
+:ref:`installed <installation-install>`, the Interest extension can use a webhook as a wrapper for a REST
 request.
 
 ..  contents::
@@ -17,8 +17,8 @@ request.
 
 .. _reaction-differences:
 
-Differences between a webhook and REST request
-==============================================
+Differences between a webhook and a REST request
+================================================
 
 The implementation is similar to a normal REST request, except:
 
@@ -54,8 +54,8 @@ Request URL
 ===========
 
 By clicking on the :guilabel:`Example` button in the list of reactions, you'll
-see skeleton of a cURL request for use on the command. You can adjust and run it
-in the console, using our placeholders as payload:
+see the skeleton of a cURL request for use on the command line. You can adjust and run it
+in the console, using our example payload:
 
 ..  code-block:: bash
 
@@ -74,11 +74,11 @@ Your payload data should always contain at least the key `method`.
 
 .. _reaction-request-method:
 
-Specifying the HTTP request header
+Specifying the HTTP request method
 ----------------------------------
 
 Because webhook-based requests always use the `POST` method, it must be
-overridden in your data. This means
+overridden in your data.
 
 `method` refers to the HTTP request method that would otherwise have been used
 by the REST request. The available values are `POST`, `PUT`, `PATCH`, and
@@ -112,19 +112,19 @@ A batch request could look like this:
       "data": {
          "pages": {
             "Page-1": {
-               "title": "My first page",
+               "title": "My first page"
             },
             "Page-2": {
-               "title": "My second page",
+               "title": "My second page"
             }
          },
          "tt_content": {
             "Content-1": {
-               "heading": "Welcome to the first page",
+               "header": "Welcome to the first page",
                "pid": "Page-1"
             },
             "Content-2": {
-               "heading": "Welcome to the second page",
+               "header": "Welcome to the second page",
                "pid": "Page-2"
             }
          }
@@ -133,3 +133,11 @@ A batch request could look like this:
 
 You can read more about creating batch requests in the :ref:`implementing-rest`
 section on :ref:`implementing-rest-batch`.
+
+.. _reaction-response:
+
+Response
+========
+
+The response is the same as for a REST request, including the HTTP status code
+if an operation fails. See: :ref:`implementing-rest-responses`

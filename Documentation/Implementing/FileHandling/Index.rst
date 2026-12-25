@@ -12,7 +12,7 @@ File Handling
 
 .. note::
 
-   File handling is managed in the EventHandler class :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\PersistFileDataEventHandler`.
+   File handling is managed in the event handler class :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\PersistFileData`.
 
 .. _implementing-files-data-source:
 
@@ -26,7 +26,7 @@ When writing to the `sys_file` table, the extension introduces two virtual field
 
 .. note::
 
-   File uploads are also affected by the :ref:`Handle Existing Files <extension-conf-properties-behavior>` behavior setting in the Extension Configuration.
+   File uploads are also affected by the :ref:`Handle Existing Files and Handle Empty Files <extension-conf-properties-behavior>` behavior settings in the Extension Configuration.
 
 .. _implementing-files-data-source-filedata:
 
@@ -55,7 +55,7 @@ Publicly accessible URL
 
 .. note::
 
-   When used repeatedly on the same remote ID, the extension will look for `If-Modified-Since` and `If-None-Match` (`ETag`) response headers to determine if a file has changed remotely or not. If it has not changed, the file will not be downloaded again. This means it is possible to always supply the URL, but e.g. only rename the file, if that is the only change in the data.
+   When used repeatedly on the same remote ID, the extension will send the `Date` and `ETag` response headers from the previous download as `If-Modified-Since` and `If-None-Match` request headers to determine if a file has changed remotely or not. If it has not changed, the file will not be downloaded again. This means it is possible to always supply the URL, but e.g. only rename the file, if that is the only change in the data.
 
 .. _implementing-files-data-source-url-normal:
 
@@ -93,7 +93,7 @@ With the extension's default configuration, this example will create the file :f
    {
      "sys_file": {
        "ExampleRemoteId": {
-         "url": "https://youtu.be/zpOVYePk6mM",
+         "url": "https://youtu.be/zpOVYePk6mM"
        }
      }
    }
