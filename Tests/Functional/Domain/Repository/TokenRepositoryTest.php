@@ -128,6 +128,39 @@ class TokenRepositoryTest extends FunctionalTestCase
         self::assertSame(0, $this->subject->findBackendUserIdByToken($token), 'Expired token is not valid.');
     }
 
+    #[Test]
+    public function expiredTokensAreDeletedWhenTokenIsCreated(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(TokenRepository::TABLE_NAME);
+
+        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 1, 'be_user' => 1, 'expiry' => time() - 1]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 2, 'be_user' => 1, 'expiry' => time() + 3600]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 3, 'be_user' => 1, 'expiry' => 0]);
+
+        $this->subject->createTokenForBackendUser(1);
+
+        $remainingUids = array_map(
+            'intval',
+            $connection
+                ->select(['uid'], TokenRepository::TABLE_NAME, [], [], ['uid' => 'ASC'])
+                ->fetchFirstColumn()
+        );
+
+        self::assertSame([2, 3, 4], $remainingUids, 'Only the expired token is deleted.');
+    }
+
+    #[Test]
+    public function deleteExpiredTokensReturnsNumberOfDeletedTokens(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(TokenRepository::TABLE_NAME);
+
+        $connection->insert(TokenRepository::TABLE_NAME, ['be_user' => 1, 'expiry' => time() - 3600]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['be_user' => 2, 'expiry' => time() - 1]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['be_user' => 1, 'expiry' => 0]);
+
+        self::assertSame(2, $this->subject->deleteExpiredTokens());
+    }
+
     /**
      * Returns the only row in the token table.
      *
