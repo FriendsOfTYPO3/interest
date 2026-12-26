@@ -106,7 +106,14 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             ?? $this->getRequest()->getQueryParams()['workspace']
             ?? null;
 
-        $data = $this->formatDataArray($data, $table, $remoteId, $language, $workspace);
+        $data = $this->formatDataArray(
+            $data,
+            $table,
+            $remoteId,
+            $language,
+            // Always a string if it is a part of the URL.
+            $workspace === null ? null : (int)$workspace
+        );
 
         $this->data = $data;
     }
