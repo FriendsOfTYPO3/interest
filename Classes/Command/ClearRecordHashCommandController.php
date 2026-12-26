@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Command;
 
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+#[AsCommand(
+    name: 'interest:clearhash',
+    description: 'Clear the record hash which stops Interest from running the same operation twice in a row. '
+        . 'Clearing the hash means all requests will be run.'
+)]
+#[AsNonSchedulableCommand]
 class ClearRecordHashCommandController extends Command
 {
     protected function configure()
@@ -21,10 +29,6 @@ class ClearRecordHashCommandController extends Command
         parent::configure();
 
         $this
-            ->setDescription(
-                'Clear the record hash which stops Interest from running the same operation twice in a row. '
-                . 'Clearing the hash means all requests will be run.'
-            )
             ->addArgument(
                 'remoteId',
                 InputArgument::OPTIONAL,

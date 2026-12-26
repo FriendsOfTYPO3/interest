@@ -10,13 +10,20 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\NotFoundException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 
 /**
  * Command for updating a record.
  */
+#[AsCommand(
+    name: 'interest:update',
+    description: 'Update a record.'
+)]
+#[AsNonSchedulableCommand]
 class UpdateCommandController extends AbstractReceiveCommandController
 {
     /**
@@ -27,7 +34,6 @@ class UpdateCommandController extends AbstractReceiveCommandController
         parent::configure();
 
         $this
-            ->setDescription('Update a record.')
             ->addOption(
                 'create',
                 'c',
