@@ -40,7 +40,10 @@ class HttpRequestRouter
     {
         $entryPointPath = GeneralUtility::makeInstance(ConfigurationProvider::class)->getEntryPointPath();
 
-        $entryPoint = substr($request->getRequestTarget(), strlen($entryPointPath));
+        // The request target includes the query string, which is not a part of the entry point.
+        $requestPath = explode('?', $request->getRequestTarget(), 2)[0];
+
+        $entryPoint = substr($requestPath, strlen($entryPointPath));
 
         $entryPointParts = $entryPoint === '' ? [] : explode(
             '/',
