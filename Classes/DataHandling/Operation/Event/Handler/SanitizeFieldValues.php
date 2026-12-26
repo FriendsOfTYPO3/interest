@@ -8,8 +8,10 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -17,6 +19,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * or string.
  * Fields with null values are unset.
  */
+#[AsEventListener(
+    identifier: 'sanitizeFieldValues',
+    event: RecordOperationSetupEvent::class,
+    before: 'deferIfPidDoesNotYetExist'
+)]
 class SanitizeFieldValues implements RecordOperationEventHandlerInterface
 {
     protected AbstractRecordOperation $recordOperation;

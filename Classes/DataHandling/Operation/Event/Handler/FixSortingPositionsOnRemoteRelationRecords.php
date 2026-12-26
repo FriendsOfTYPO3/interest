@@ -8,10 +8,12 @@ use FriendsOfTYPO3\Interest\DataHandling\DataHandler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\DataHandlerErrorException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -22,6 +24,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * @see RelationSortingAsMetaData
  */
+#[AsEventListener(
+    identifier: 'fixSortingPositionsOnRemoteRelationRecords',
+    event: RecordOperationInvocationEvent::class,
+    before: 'removePendingRelationsForCreatedRecord'
+)]
 class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEventHandlerInterface
 {
     protected ?RemoteIdMappingRepository $mappingRepository = null;

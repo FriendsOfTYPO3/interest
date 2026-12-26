@@ -6,8 +6,10 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -15,6 +17,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Create the translation fields if the table is translatable, language is set and nonzero, and the language field
  * hasn't already been set.
  */
+#[AsEventListener(
+    identifier: 'insertTranslationFields',
+    event: RecordOperationSetupEvent::class,
+    before: 'resolveStoragePid'
+)]
 class InsertTranslationFields implements RecordOperationEventHandlerInterface
 {
     /**

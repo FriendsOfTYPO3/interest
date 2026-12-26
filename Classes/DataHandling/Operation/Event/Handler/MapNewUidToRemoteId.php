@@ -8,12 +8,19 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Sets the UID in the operation if it was successful.
  */
+#[AsEventListener(
+    identifier: 'mapNewUidToRemoteId',
+    event: RecordOperationInvocationEvent::class,
+    before: 'persistPendingRelationInformation'
+)]
 class MapNewUidToRemoteId implements RecordOperationEventHandlerInterface
 {
     public function __invoke(AbstractRecordOperationEvent $event): void

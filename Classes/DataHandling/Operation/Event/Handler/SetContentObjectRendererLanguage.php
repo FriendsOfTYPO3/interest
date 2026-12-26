@@ -6,12 +6,19 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
  * Sets the language in the ContentObjectRenderer's data array.
  */
+#[AsEventListener(
+    identifier: 'setContentObjectRendererLanguage',
+    event: RecordOperationSetupEvent::class,
+    before: 'applyFieldDataTransformations'
+)]
 class SetContentObjectRendererLanguage implements RecordOperationEventHandlerInterface
 {
     /**

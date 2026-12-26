@@ -8,8 +8,10 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -19,6 +21,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * @see FixSortingPositionsOnRemoteRelationRecords
  */
+#[AsEventListener(
+    identifier: 'relationSortingAsMetaData',
+    event: RecordOperationSetupEvent::class,
+    before: 'validateFieldNames'
+)]
 class RelationSortingAsMetaData implements RecordOperationEventHandlerInterface
 {
     /**

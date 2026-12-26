@@ -7,9 +7,16 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOperationException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+#[AsEventListener(
+    identifier: 'stopIfRepeatingPreviousRecord',
+    event: RecordOperationSetupEvent::class,
+    before: 'persistFileData'
+)]
 class StopIfRepeatingPreviousRecordOperation implements RecordOperationEventHandlerInterface
 {
     /**

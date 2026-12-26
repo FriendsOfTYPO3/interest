@@ -7,13 +7,19 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * If a record has been successfully deleted, we can remove its pending relations. We can't remove them until we know
  * that the operation has been successful.
  */
+#[AsEventListener(
+    identifier: 'removePendingRelationsForDeletedRecord',
+    event: RecordOperationInvocationEvent::class
+)]
 class RemovePendingRelationsForDeletedRecord implements RecordOperationEventHandlerInterface
 {
     public function __invoke(AbstractRecordOperationEvent $event): void

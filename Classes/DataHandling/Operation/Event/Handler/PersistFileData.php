@@ -10,11 +10,13 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOperationException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\NotFoundException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use GuzzleHttp\Exception\ClientException;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
@@ -37,6 +39,11 @@ use TYPO3\CMS\Core\Utility\StringUtility;
 /**
  * Intercepts a sys_file request to store the file data in the filesystem.
  */
+#[AsEventListener(
+    identifier: 'persistFileData',
+    event: RecordOperationSetupEvent::class,
+    before: 'deferSysFileReferenceRecordOperation'
+)]
 class PersistFileData implements RecordOperationEventHandlerInterface
 {
     /**

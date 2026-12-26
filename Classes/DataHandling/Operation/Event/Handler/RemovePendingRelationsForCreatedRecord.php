@@ -7,7 +7,9 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -16,6 +18,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * @see AddResolvedPendingRelationsToDataHandler
  */
+#[AsEventListener(
+    identifier: 'removePendingRelationsForCreatedRecord',
+    event: RecordOperationInvocationEvent::class,
+    before: 'removePendingRelationsForDeletedRecord'
+)]
 class RemovePendingRelationsForCreatedRecord implements RecordOperationEventHandlerInterface
 {
     public function __invoke(AbstractRecordOperationEvent $event): void

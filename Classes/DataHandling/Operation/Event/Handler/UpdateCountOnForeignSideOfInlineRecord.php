@@ -7,7 +7,9 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Updates the inline relation record count stored in the parent record field before we delete one of the relations.
@@ -26,6 +28,11 @@ use FriendsOfTYPO3\Interest\Utility\RelationUtility;
  * relations, subtract 1 for the record being deleted, and update the count field in the parent record. The
  * also takes record-type-related changes to a field's configuration into account.
  */
+#[AsEventListener(
+    identifier: 'updateCountOnForeignSideOfInlineRecord',
+    event: RecordOperationInvocationEvent::class,
+    before: 'fixSortingPositionsOnRemoteRelationRecords'
+)]
 class UpdateCountOnForeignSideOfInlineRecord implements RecordOperationEventHandlerInterface
 {
     /**

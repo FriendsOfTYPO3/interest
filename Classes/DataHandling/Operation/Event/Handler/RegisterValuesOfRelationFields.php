@@ -8,13 +8,20 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\RelationFieldValueMessage;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Check datamap fields keeping foreign relations and send a RelationFieldValueMessage for each. After process_datamap
  * the values can be used to compare what is actually stored in the database, and we can delete removed values.
  */
+#[AsEventListener(
+    identifier: 'registerValuesOfRelationFields',
+    event: RecordOperationInvocationEvent::class,
+    before: 'addResolvedPendingRelationsToDataHandler'
+)]
 class RegisterValuesOfRelationFields implements RecordOperationEventHandlerInterface
 {
     public function __invoke(AbstractRecordOperationEvent $event): void
