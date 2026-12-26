@@ -219,7 +219,7 @@ class RemoteIdMappingRepository extends AbstractRepository
     }
 
     /**
-     * Returns remote IDs that have been touched since $timestamp.
+     * Returns remote IDs that have been touched since $timestamp, including at $timestamp.
      *
      * @param int $timestamp
      * @param bool $excludeManual Exclude manual entries. Since they are managed in the backend they are usually never
@@ -230,7 +230,7 @@ class RemoteIdMappingRepository extends AbstractRepository
     {
         $queryBuilder = $this->getQueryBuilder();
 
-        $queryBuilder->where($queryBuilder->expr()->lt('touched', $timestamp));
+        $queryBuilder->where($queryBuilder->expr()->gte('touched', $timestamp));
 
         if ($excludeManual) {
             $queryBuilder->andWhere($queryBuilder->expr()->eq('manual', 0));
