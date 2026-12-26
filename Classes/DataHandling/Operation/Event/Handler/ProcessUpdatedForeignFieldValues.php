@@ -7,13 +7,20 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\RelationFieldValueMessage;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Process updated foreign field values to find values to delete by adding them to cmdmap.
  */
+#[AsEventListener(
+    identifier: 'processUpdatedForeignFieldValues',
+    event: RecordOperationInvocationEvent::class,
+    before: 'processCmdmap'
+)]
 class ProcessUpdatedForeignFieldValues implements RecordOperationEventHandlerInterface
 {
     public function __invoke(AbstractRecordOperationEvent $event): void

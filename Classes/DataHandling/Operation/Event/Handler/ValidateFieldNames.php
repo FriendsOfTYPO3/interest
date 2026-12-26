@@ -7,11 +7,18 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Attempts to resolve the storage PID.
  */
+#[AsEventListener(
+    identifier: 'validateFieldNames',
+    event: RecordOperationSetupEvent::class,
+    before: 'setContentObjectRendererLanguage'
+)]
 class ValidateFieldNames implements RecordOperationEventHandlerInterface
 {
     /**

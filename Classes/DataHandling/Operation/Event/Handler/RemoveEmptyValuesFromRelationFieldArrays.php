@@ -7,10 +7,17 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Removes empty values from relation arrays.
  */
+#[AsEventListener(
+    identifier: 'removeEmptyValuesFromRelationFieldArrays',
+    event: RecordOperationSetupEvent::class,
+    before: 'convertRelationFieldArraysToCsv'
+)]
 class RemoveEmptyValuesFromRelationFieldArrays implements RecordOperationEventHandlerInterface
 {
     /**

@@ -107,8 +107,14 @@ Register your event handler as an
 `event listener <https://docs.typo3.org/permalink/t3coreapi:eventdispatcher>`__
 in your extension. Most of the Interest extension's own functionality consists
 of event handlers too. Use :php:`before` and :php:`after` to run your event
-handler at the right time in relation to them. You will find their identifiers
-and order in the Interest extension's :file:`Configuration/Services.yaml`.
+handler at the right time in relation to them. You will find their identifiers in
+the :php:`#[AsEventListener]` attributes of the classes in
+:file:`Classes/DataHandling/Operation/Event/Handler/`.
+
+To see all event listeners in the order they are executed, install the
+`typo3/cms-lowlevel` system extension and go to the backend module
+:guilabel:`System > Configuration`. Then select
+:guilabel:`Event Listeners (PSR-14)`.
 
 This example sets the author of news records:
 
