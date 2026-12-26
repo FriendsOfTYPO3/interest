@@ -10,17 +10,24 @@ use FriendsOfTYPO3\Interest\Domain\Repository\Exception\InvalidQueryResultExcept
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+#[AsCommand(
+    name: 'interest:pendingrelations',
+    description: 'View statistics or process pending relations'
+)]
+#[AsNonSchedulableCommand]
 class PendingRelationsCommandController extends Command
 {
     /**
@@ -36,7 +43,6 @@ class PendingRelationsCommandController extends Command
         parent::configure();
 
         $this
-            ->setDescription('View statistics or process pending relations')
             ->addOption(
                 'resolve',
                 'r',

@@ -11,11 +11,13 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOpe
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -23,6 +25,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * Command for deleting a record.
  */
+#[AsCommand(
+    name: 'interest:delete',
+    description: 'Delete a record.'
+)]
+#[AsNonSchedulableCommand]
 class DeleteCommandController extends Command
 {
     /**
@@ -31,7 +38,6 @@ class DeleteCommandController extends Command
     protected function configure()
     {
         $this
-            ->setDescription('Delete a record.')
             ->addArgument(
                 'remoteId',
                 InputArgument::REQUIRED,
