@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Router;
 
 use FriendsOfTYPO3\Interest\Authentication\HttpBackendUserAuthentication;
+use FriendsOfTYPO3\Interest\Configuration\ConfigurationProvider;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
 use FriendsOfTYPO3\Interest\RequestHandler\AuthenticateRequestHandler;
 use FriendsOfTYPO3\Interest\RequestHandler\CreateOrUpdateRequestHandler;
@@ -17,7 +18,6 @@ use FriendsOfTYPO3\Interest\RequestHandler\UpdateRequestHandler;
 use FriendsOfTYPO3\Interest\Router\Event\HttpRequestRouterHandleByEvent;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
@@ -38,14 +38,9 @@ class HttpRequestRouter
      */
     public static function route(ServerRequestInterface $request): ResponseInterface
     {
-        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
+        $entryPointPath = GeneralUtility::makeInstance(ConfigurationProvider::class)->getEntryPointPath();
 
-        $entryPoint = substr(
-            $request->getRequestTarget(),
-            strlen(
-                '/' . trim($extensionConfiguration->get('interest', 'entryPoint'), '/') . '/'
-            )
-        );
+        $entryPoint = substr($request->getRequestTarget(), strlen($entryPointPath));
 
         $entryPointParts = $entryPoint === '' ? [] : explode(
             '/',
