@@ -9,7 +9,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
@@ -40,20 +39,9 @@ class RequestMiddleware implements MiddlewareInterface
     }
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        /** @var ExtensionConfiguration $extensionConfiguration */
-        $extensionConfiguration = GeneralUtility::makeInstance(ExtensionConfiguration::class);
+        $entryPointPath = GeneralUtility::makeInstance(ConfigurationProvider::class)->getEntryPointPath();
 
-        $entryPoint
-            = getenv('APP_INTEREST_ENTRY_POINT') !== false
-            ? getenv('APP_INTEREST_ENTRY_POINT')
-            : $extensionConfiguration->get('interest', 'entryPoint');
-
-        if (
-            str_starts_with(
-                $request->getRequestTarget(),
-                '/' . trim((string)$entryPoint, '/') . '/'
-            )
-        ) {
+        if (str_starts_with($request->getRequestTarget(), $entryPointPath)) {
             $executionStart = round(microtime(true) * 1000);
 
             $response = HttpRequestRouter::route($request);

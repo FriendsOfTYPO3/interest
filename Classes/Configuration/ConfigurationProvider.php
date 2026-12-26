@@ -33,6 +33,11 @@ class ConfigurationProvider implements SingletonInterface
             $this->extensionConfiguration = [];
         }
 
+        $this->extensionConfiguration['entryPoint'] = (string)(
+            getenv('APP_INTEREST_ENTRY_POINT') !== false
+            ? getenv('APP_INTEREST_ENTRY_POINT')
+            : ($this->extensionConfiguration['entryPoint'] ?? 'rest')
+        );
         $this->extensionConfiguration['log'] = (int)(
             getenv('APP_INTEREST_LOG') !== false
             ? getenv('APP_INTEREST_LOG')
@@ -57,6 +62,16 @@ class ConfigurationProvider implements SingletonInterface
     public function getExtensionConfiguration(): array
     {
         return $this->extensionConfiguration;
+    }
+
+    /**
+     * Returns the URL path that REST requests start with, including leading and trailing slashes, e.g. "/rest/".
+     *
+     * @return string
+     */
+    public function getEntryPointPath(): string
+    {
+        return '/' . trim($this->extensionConfiguration['entryPoint'], '/') . '/';
     }
 
     /**
