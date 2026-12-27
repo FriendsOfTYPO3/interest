@@ -103,6 +103,19 @@
 			"@ci:static"
 		],
 		"ci:composer:normalize": "@composer normalize --dry-run --no-check-lock",
+		"ci:coverage": [
+			"@ci:coverage:unit",
+			"@ci:coverage:functional"
+		],
+		"ci:coverage:functional": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv XDEBUG_MODE=coverage",
+			"phpunit -c Build/phpunit/FunctionalTests.xml --coverage-html .Build/coverage/functional"
+		],
+		"ci:coverage:unit": [
+			"@putenv XDEBUG_MODE=coverage",
+			"phpunit -c Build/phpunit/UnitTests.xml --coverage-html .Build/coverage/unit"
+		],
 		"ci:dynamic": [
 			"@ci:tests"
 		],
@@ -131,8 +144,11 @@
 			"@ci:tests:unit",
 			"@ci:tests:functional"
 		],
-		"ci:tests:functional": "find 'Tests/Functional' -wholename '*Test.php' | parallel --gnu 'echo; echo \"Running functional test suite {}\"; .Build/vendor/bin/phpunit -c .Build/vendor/typo3/testing-framework/Resources/Core/Build/FunctionalTests.xml {}';",
-		"ci:tests:unit": ".Build/vendor/bin/phpunit -c .Build/vendor/typo3/testing-framework/Resources/Core/Build/UnitTests.xml Tests/Unit",
+		"ci:tests:functional": [
+			"Composer\\Config::disableProcessTimeout",
+			"phpunit -c Build/phpunit/FunctionalTests.xml"
+		],
+		"ci:tests:unit": "phpunit -c Build/phpunit/UnitTests.xml",
 		"ci:ts:lint": "typoscript-lint -c Configuration/TsLint.yml --ansi -n --fail-on-warnings -vvv Configuration/TypoScript",
 		"ci:yaml:lint": "find . ! -path '*.Build/*' ! -path '*Resources/Private/node_modules/*' \\( -name '*.yaml' -o -name '*.yml' \\) | xargs -r php ./.Build/vendor/bin/yaml-lint",
 		"fix:php": [
@@ -172,6 +188,9 @@
 	"scripts-descriptions": {
 		"ci": "Runs all dynamic and static code checks.",
 		"ci:composer:normalize": "Checks the composer.json.",
+		"ci:coverage": "Creates HTML code coverage reports in .Build/coverage (requires Xdebug or PCOV).",
+		"ci:coverage:functional": "Creates the code coverage report for the functional tests.",
+		"ci:coverage:unit": "Creates the code coverage report for the unit tests.",
 		"ci:dynamic": "Runs all PHPUnit tests (unit and functional).",
 		"ci:json:lint": "Lints the JSON files.",
 		"ci:php": "Runs all static checks for the PHP files.",
@@ -181,7 +200,7 @@
 		"ci:php:stan": "Checks the PHP types using PHPStan.",
 		"ci:static": "Runs all static code checks (syntax, style, types).",
 		"ci:tests": "Runs all PHPUnit tests (unit and functional).",
-		"ci:tests:functional": "Runs the functional tests.",
+		"ci:tests:functional": "Runs the functional tests (using SQLite unless typo3DatabaseDriver is set).",
 		"ci:tests:unit": "Runs the unit tests.",
 		"ci:ts:lint": "Lints the TypoScript files.",
 		"ci:yaml:lint": "Lints the YAML files.",
