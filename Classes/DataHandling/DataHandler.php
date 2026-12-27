@@ -25,7 +25,7 @@ class DataHandler extends Typo3DataHandler
             return;
         }
 
-        parent::updateRefIndex($table, $uid);
+        parent::updateRefIndex($table, $uid, $workspace);
     }
 
     /**

@@ -9,6 +9,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentExce
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use FriendsOfTYPO3\Interest\Workspace\WorkspaceResolver;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -28,6 +29,13 @@ class RecordInstanceIdentifier implements \Stringable
     protected ?int $uid = null;
 
     /**
+     * The resolved workspace ID.
+     *
+     * @var int|null
+     */
+    private ?int $workspaceId = null;
+
+    /**
      * Holds the temporary UID for DataHandler.
      *
      * @var string|null
@@ -38,8 +46,7 @@ class RecordInstanceIdentifier implements \Stringable
      * @param string $table
      * @param string $remoteId
      * @param string $language as RFC 1766/3066 string, e.g. nb or sv-SE.
-     * @param string $workspace Only the live workspace is supported: "live", "0", or an empty string.
-     * @throws OpInvalidArgumentException if the workspace is not supported.
+     * @param string $workspace "live", a workspace ID, or a workspace's API identifier. Empty for the default.
      */
     public function __construct(
         string $table,
@@ -48,14 +55,6 @@ class RecordInstanceIdentifier implements \Stringable
         protected ?string $workspace = ''
     ) {
         $this->table = strtolower($table);
-
-        // Data for other workspaces must not end up in the live workspace.
-        if (!in_array(strtolower($workspace ?? ''), ['', '0', 'live'], true)) {
-            throw new OpInvalidArgumentException(
-                'The workspace "' . $workspace . '" can\'t be used. Only the live workspace is supported.',
-                1798387201
-            );
-        }
     }
 
     /**
@@ -108,6 +107,21 @@ class RecordInstanceIdentifier implements \Stringable
     public function hasWorkspace(): bool
     {
         return $this->workspace !== null;
+    }
+
+    /**
+     * Returns the ID of the workspace. Zero is the live workspace.
+     *
+     * @throws OpInvalidArgumentException if the workspace doesn't exist.
+     */
+    public function getWorkspaceId(): int
+    {
+        if ($this->workspaceId === null) {
+            $this->workspaceId = GeneralUtility::makeInstance(WorkspaceResolver::class)
+                ->resolve($this->workspace ?? '');
+        }
+
+        return $this->workspaceId;
     }
 
     public function getUid(): int
@@ -265,7 +279,8 @@ class RecordInstanceIdentifier implements \Stringable
             'table' => $this->table,
             'remoteId' => $this->remoteId,
             'language' => $this->language,
-            'workspace' => $this->workspace,
+            // Use the ID if known, as the API identifier or default workspace might change.
+            'workspace' => $this->workspaceId === null ? $this->workspace : (string)$this->workspaceId,
             'uid' => $this->uid,
         ];
     }

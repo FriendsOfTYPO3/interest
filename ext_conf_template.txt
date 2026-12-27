@@ -4,6 +4,9 @@ entryPoint = rest
 # cat=REST; type=string; label=Token lifetime: The authentication token's lifetime in seconds. Zero means no expiry.
 tokenLifetime = 86400
 
+# cat=Behavior; type=string; label=Default Workspace: The workspace to use if a request doesn't include one. Use "live", a workspace ID, or a workspace's API identifier. Can be overridden in UserTS.
+defaultWorkspace = live
+
 # cat=Behavior; type=options[Fail with exception=cancel,Rename the new file=rename,Replace the existing file=replace]; label=Handle Existing Files: How to handle files that already exist in the filesystem.
 handleExistingFile = cancel
 
