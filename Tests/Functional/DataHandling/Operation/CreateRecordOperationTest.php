@@ -77,16 +77,13 @@ class CreateRecordOperationTest extends AbstractRecordOperationFunctionalTestCas
 
         (new CreateRecordOperation($recordRepresentation))();
 
-        $queryFields = implode(',', array_keys($expectedRow));
         $table = $recordRepresentation->getRecordInstanceIdentifier()->getTable();
         $uid = $mappingRepository->get($recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects());
 
         $createdRecord = $this
             ->getConnectionPool()
             ->getConnectionForTable($table)
-            ->executeQuery(
-                'SELECT ' . $queryFields . ' FROM ' . $table . ' WHERE uid = ' . $uid
-            )
+            ->select(array_keys($expectedRow), $table, ['uid' => $uid])
             ->fetchAssociative();
 
         self::assertEquals($createdRecord, $expectedRow, 'Comparing created record with expected data.');

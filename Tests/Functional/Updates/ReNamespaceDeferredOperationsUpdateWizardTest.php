@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Functional\Updates;
 
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
@@ -28,6 +29,14 @@ class ReNamespaceDeferredOperationsUpdateWizardTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $connection = $this->getConnectionPool()->getConnectionForTable(DeferredRecordOperationRepository::TABLE_NAME);
+
+        if ($connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped(
+                'The old serialization format contains null bytes, which PostgreSQL can\'t store in text columns.'
+            );
+        }
 
         $this->importCSVDataSet(__DIR__ . '/Fixtures/DeferredOperations.csv');
 
