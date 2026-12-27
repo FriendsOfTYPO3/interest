@@ -32,8 +32,9 @@ class DeleteRecordOperation extends AbstractRecordOperation
         $this->mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
 
         $remoteId = $recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects();
+        $workspaceId = $recordRepresentation->getRecordInstanceIdentifier()->getWorkspaceId();
 
-        if (!$this->mappingRepository->exists($remoteId)) {
+        if (!$this->mappingRepository->exists($remoteId, $workspaceId)) {
             throw new NotFoundException(
                 'The remote ID "' . $remoteId . '" doesn\'t exist.',
                 1639057109294

@@ -119,6 +119,28 @@ backend user has selected in the TYPO3 backend has no effect.
 If the default is the live workspace, but the backend user only has access to a
 single other workspace, that workspace is used instead.
 
+.. _implementing-workspaces-visibility:
+
+Which Records Exist in a Workspace
+----------------------------------
+
+A workspace consists of the live records and its own drafts. Records that only
+exist as a draft are unknown to the live workspace and other workspaces:
+
+*  Updating or deleting them there fails with status 404.
+*  Creating them there fails with status 409, as a remote ID can only be used
+   once. Publish or discard the draft first.
+*  Relations to them wait until the draft is published. The same applies to
+   records on a page that only exists as a draft.
+
+This happens automatically when an editor publishes the draft, using the
+editor's permissions. If the editor isn't allowed to change the related record,
+an error is logged and the relation keeps waiting. You can add it later using
+the :ref:`pending relations command <implementing-cli-pendingrelations>`.
+
+A repeated request is usually ignored if the data hasn't changed. In a
+workspace, it's always executed, because the draft might have been discarded.
+
 .. note::
 
    *  A draft contains all fields of the record. Publishing it also overwrites

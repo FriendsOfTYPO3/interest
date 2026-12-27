@@ -19,7 +19,9 @@ class UpdateRecordOperation extends AbstractConstructiveRecordOperation
         ?array $metaData = []
     ) {
         $remoteId = $recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects();
-        if (!GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->exists($remoteId)) {
+        $workspaceId = $recordRepresentation->getRecordInstanceIdentifier()->getWorkspaceId();
+
+        if (!GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->exists($remoteId, $workspaceId)) {
             throw new NotFoundException(
                 'The remote ID "' . $remoteId . '" doesn\'t exist.',
                 1635780346047

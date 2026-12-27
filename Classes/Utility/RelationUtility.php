@@ -33,9 +33,13 @@ class RelationUtility
         $field = $pendingRelation['field'];
         $uid = (int)$pendingRelation['record_uid'];
 
-        $row = DatabaseUtility::getRecord($table, $uid);
+        $row = WorkspaceUtility::getRecord($table, $uid);
 
-        if ($row === null) {
+        // If there is no longer a draft, it has been discarded together with its relations.
+        if (
+            $row === null
+            || (isset($row['t3ver_wsid']) && (int)$row['t3ver_wsid'] !== (int)($pendingRelation['workspace'] ?? 0))
+        ) {
             return;
         }
 
@@ -52,7 +56,8 @@ class RelationUtility
             (string)($row[$field] ?? ''),
             (string)$allowedTables,
             (string)($fieldConfiguration['MM'] ?? ''),
-            $uid,
+            // Drafts have their own MM relations, but other records relate to the live record.
+            ($fieldConfiguration['MM'] ?? '') === '' ? $uid : (int)$row['uid'],
             $table,
             $fieldConfiguration
         );
@@ -158,21 +163,35 @@ class RelationUtility
 
                     $foreignUid = (int)$childRecord[$fieldConfiguration['foreign_field']];
 
+                    $workspaceId = WorkspaceUtility::getCurrentWorkspaceId();
+
+                    $parentRecord = WorkspaceUtility::getRecord($foreignTable, $foreignUid);
+
+                    // Don't change the live record from a workspace.
+                    if ($parentRecord === null || (int)($parentRecord['t3ver_wsid'] ?? 0) !== $workspaceId) {
+                        break;
+                    }
+
                     $relations = self::getRelationsFromFieldConfiguration(
                         $foreignTable,
                         $foreignUid,
                         $fieldConfiguration
                     );
 
+                    $visibleRelations = array_filter(
+                        $relations[$localTable] ?? [],
+                        static fn($uid): bool => WorkspaceUtility::isVisible($localTable, (int)$uid, $workspaceId)
+                    );
+
                     $queryBuilder = DatabaseUtility::getQueryBuilderForTable($foreignTable);
 
                     $queryBuilder
                         ->update($foreignTable)
-                        ->set($foreignFieldName, count($relations[$localTable] ?? []))
+                        ->set($foreignFieldName, count($visibleRelations))
                         ->where(
                             $queryBuilder->expr()->eq(
                                 'uid',
-                                $foreignUid
+                                (int)$parentRecord['uid']
                             )
                         )
                         ->executeStatement();

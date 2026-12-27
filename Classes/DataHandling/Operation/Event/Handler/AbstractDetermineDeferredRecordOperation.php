@@ -60,7 +60,7 @@ abstract class AbstractDetermineDeferredRecordOperation implements EventHandlerI
         /** @var RemoteIdMappingRepository $mappingRepository */
         $mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
 
-        if ($mappingRepository->exists($dependentRemoteId)) {
+        if ($mappingRepository->exists($dependentRemoteId, $this->getEvent()->getRecordOperation()->getWorkspaceId())) {
             return;
         }
 

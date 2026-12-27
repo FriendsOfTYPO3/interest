@@ -165,10 +165,7 @@ abstract class AbstractRecordOperation
      */
     protected function executeInWorkspace(callable $callback): void
     {
-        WorkspaceSwitcher::executeInWorkspace(
-            $this->recordRepresentation->getRecordInstanceIdentifier()->getWorkspaceId(),
-            $callback
-        );
+        WorkspaceSwitcher::executeInWorkspace($this->getWorkspaceId(), $callback);
     }
 
     /**
@@ -223,6 +220,17 @@ abstract class AbstractRecordOperation
     public function getRemoteId(): string
     {
         return $this->recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects();
+    }
+
+    /**
+     * Returns the ID of the workspace the operation is executed in. Zero is the live workspace.
+     *
+     * @return int
+     * @throws InvalidArgumentException if the workspace doesn't exist.
+     */
+    public function getWorkspaceId(): int
+    {
+        return $this->recordRepresentation->getRecordInstanceIdentifier()->getWorkspaceId();
     }
 
     /**
