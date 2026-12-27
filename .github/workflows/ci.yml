@@ -177,6 +177,23 @@ jobs:
     name: "Functional tests"
     runs-on: ubuntu-latest
     needs: php-lint
+    services:
+      # Not started if "database-image" is empty, i.e. for SQLite.
+      database:
+        image: "${{ matrix.database-image }}"
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_USER: root
+        ports:
+          - 3306:3306
+          - 5432:5432
+        options: >-
+          --health-cmd "${{ matrix.database-health-command }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: "Checkout"
         uses: actions/checkout@v7
@@ -185,7 +202,7 @@ jobs:
         with:
           php-version: "${{ matrix.php-version }}"
           tools: composer:v2
-          extensions: mysqli
+          extensions: mysqli, pdo_pgsql, pdo_sqlite
           coverage: none
       - name: "Show Composer version"
         run: composer --version
@@ -205,79 +222,57 @@ jobs:
       - name: "Install lowest dependencies with composer"
         if: "matrix.composer-dependencies == 'lowest'"
         run: |
-          composer update --no-ansi --no-interaction --no-progress --with-dependencies --prefer-lowest typo3/minimal:"$TYPO3"
+          composer update --no-ansi --no-interaction --no-progress --with-dependencies --prefer-lowest
           composer show
       - name: "Install highest dependencies with composer"
         if: "matrix.composer-dependencies == 'highest'"
         run: |
-          composer update --no-ansi --no-interaction --no-progress --with-dependencies typo3/minimal:"$TYPO3"
+          composer update --no-ansi --no-interaction --no-progress --with-dependencies
           composer show
-      - name: "Start MySQL"
-        run: "sudo systemctl start mysql"
       - name: "Run functional tests"
-        run: |
-          export typo3DatabaseName="typo3";
-          export typo3DatabaseHost="127.0.0.1";
-          export typo3DatabaseUsername="root";
-          export typo3DatabasePassword="root";
-          composer ci:tests:functional
+        env:
+          typo3DatabaseDriver: "${{ matrix.database-driver }}"
+          typo3DatabaseName: typo3
+          typo3DatabaseHost: 127.0.0.1
+          typo3DatabaseUsername: root
+          typo3DatabasePassword: root
+        run: "composer ci:tests:functional"
     strategy:
       fail-fast: false
       matrix:
+        typo3-version:
+          - ^14.0
+        # The lowest and highest supported PHP versions.
+        php-version:
+          - 8.2
+          - 8.5
+        composer-dependencies:
+          - highest
+          - lowest
+        additional-requirements:
+          - ""
+          - "typo3/cms-reactions:^14.0"
+        database-driver:
+          - pdo_sqlite
         include:
           - typo3-version: ^14.0
-            php-version: 8.2
-            composer-dependencies: highest
-          - typo3-version: ^14.0
-            php-version: 8.2
-            composer-dependencies: lowest
-          - typo3-version: ^14.0
-            php-version: 8.3
-            composer-dependencies: highest
-          - typo3-version: ^14.0
-            php-version: 8.3
-            composer-dependencies: lowest
-          - typo3-version: ^14.0
-            php-version: 8.4
-            composer-dependencies: highest
-          - typo3-version: ^14.0
-            php-version: 8.4
-            composer-dependencies: lowest
-          - typo3-version: ^14.0
             php-version: 8.5
             composer-dependencies: highest
-          - typo3-version: ^14.0
-            php-version: 8.5
-            composer-dependencies: lowest
-          - typo3-version: ^14.0
-            php-version: 8.2
-            composer-dependencies: highest
             additional-requirements: "typo3/cms-reactions:^14.0"
-          - typo3-version: ^14.0
-            php-version: 8.2
-            composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^14.0"
-          - typo3-version: ^14.0
-            php-version: 8.3
-            composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^14.0"
-          - typo3-version: ^14.0
-            php-version: 8.3
-            composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^14.0"
-          - typo3-version: ^14.0
-            php-version: 8.4
-            composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^14.0"
-          - typo3-version: ^14.0
-            php-version: 8.4
-            composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^14.0"
+            database-driver: mysqli
+            database-image: "mysql:8.4"
+            database-health-command: "mysqladmin ping -h 127.0.0.1"
           - typo3-version: ^14.0
             php-version: 8.5
             composer-dependencies: highest
             additional-requirements: "typo3/cms-reactions:^14.0"
+            database-driver: mysqli
+            database-image: "mariadb:10.11"
+            database-health-command: "healthcheck.sh --connect --innodb_initialized"
           - typo3-version: ^14.0
             php-version: 8.5
-            composer-dependencies: lowest
+            composer-dependencies: highest
             additional-requirements: "typo3/cms-reactions:^14.0"
+            database-driver: pdo_pgsql
+            database-image: "postgres:16"
+            database-health-command: "pg_isready -h 127.0.0.1"

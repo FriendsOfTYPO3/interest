@@ -133,20 +133,21 @@ class TokenRepositoryTest extends FunctionalTestCase
     {
         $connection = $this->getConnectionPool()->getConnectionForTable(TokenRepository::TABLE_NAME);
 
-        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 1, 'be_user' => 1, 'expiry' => time() - 1]);
-        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 2, 'be_user' => 1, 'expiry' => time() + 3600]);
-        $connection->insert(TokenRepository::TABLE_NAME, ['uid' => 3, 'be_user' => 1, 'expiry' => 0]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['token' => 'expired', 'expiry' => time() - 1]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['token' => 'valid', 'expiry' => time() + 3600]);
+        $connection->insert(TokenRepository::TABLE_NAME, ['token' => 'neverExpires', 'expiry' => 0]);
 
-        $this->subject->createTokenForBackendUser(1);
+        $token = $this->subject->createTokenForBackendUser(1);
 
-        $remainingUids = array_map(
-            'intval',
-            $connection
-                ->select(['uid'], TokenRepository::TABLE_NAME, [], [], ['uid' => 'ASC'])
-                ->fetchFirstColumn()
+        $remainingTokens = $connection
+            ->select(['token'], TokenRepository::TABLE_NAME, [], [], ['uid' => 'ASC'])
+            ->fetchFirstColumn();
+
+        self::assertSame(
+            ['valid', 'neverExpires', TokenRepository::hashToken($token)],
+            $remainingTokens,
+            'Only the expired token is deleted.'
         );
-
-        self::assertSame([2, 3, 4], $remainingUids, 'Only the expired token is deleted.');
     }
 
     #[Test]

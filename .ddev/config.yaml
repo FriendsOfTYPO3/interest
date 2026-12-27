@@ -14,10 +14,10 @@ hooks:
   post-start:
   - exec: composer install --no-progress
 omit_containers: [ddev-ssh-agent]
-webimage_extra_packages: [parallel]
 use_dns_when_possible: true
 composer_version: "2"
 web_environment:
+- typo3DatabaseDriver=mysqli
 - typo3DatabaseName=typo3
 - typo3DatabaseHost=db
 - typo3DatabaseUsername=root

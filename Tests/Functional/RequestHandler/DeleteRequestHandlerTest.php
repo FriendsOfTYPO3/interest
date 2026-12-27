@@ -4,23 +4,12 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Functional\RequestHandler;
 
-use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
 class DeleteRequestHandlerTest extends AbstractRecordRequestHandlerTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // The repository caches remote IDs in static properties, but the database is reset for each test.
-        foreach (['remoteToLocalIdCache', 'remoteIdToTableCache', 'unmappedMetaDataEntries'] as $propertyName) {
-            (new \ReflectionProperty(RemoteIdMappingRepository::class, $propertyName))->setValue(null, []);
-        }
-    }
-
     #[Test]
     #[DataProvider('requestAuthenticationDataProvider')]
     public function deleteRequestDeletesRecord(string $remoteId, string $authorizationValue): void

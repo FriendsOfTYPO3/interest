@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Functional\Command;
 
-use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Tests\Functional\SiteBasedTestTrait;
 use Symfony\Component\Console\Application;
@@ -57,29 +56,7 @@ abstract class AbstractCommandControllerFunctionalTestCase extends FunctionalTes
 
         $GLOBALS['LANG'] = $languageServiceMock;
 
-        $this->resetRemoteIdMappingCaches();
-
         $this->mappingRepository = new RemoteIdMappingRepository();
-    }
-
-    /**
-     * RemoteIdMappingRepository caches mappings in static properties, which would otherwise leak between tests, e.g.
-     * a remote ID deleted in one test would appear to be missing in the next test.
-     */
-    protected function resetRemoteIdMappingCaches(): void
-    {
-        $reflection = new \ReflectionClass(RemoteIdMappingRepository::class);
-
-        foreach (['remoteToLocalIdCache', 'remoteIdToTableCache', 'unmappedMetaDataEntries'] as $propertyName) {
-            $reflection->getProperty($propertyName)->setValue(null, []);
-        }
-    }
-
-    protected function tearDown(): void
-    {
-        Context::setDisableReferenceIndex(false);
-
-        parent::tearDown();
     }
 
     /**
