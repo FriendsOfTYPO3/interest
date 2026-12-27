@@ -51,7 +51,7 @@ class DeleteCommandController extends Command
             ->addArgument(
                 'workspace',
                 InputArgument::OPTIONAL,
-                'Not yet implemented.'
+                'Not yet implemented. Only "live" and "0" are accepted.'
             )
             ->addOption(
                 'disableReferenceIndex',

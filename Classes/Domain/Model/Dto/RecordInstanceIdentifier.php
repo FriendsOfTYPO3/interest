@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Domain\Model\Dto;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException as OpInvalidArgumentException;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
@@ -37,7 +38,8 @@ class RecordInstanceIdentifier implements \Stringable
      * @param string $table
      * @param string $remoteId
      * @param string $language as RFC 1766/3066 string, e.g. nb or sv-SE.
-     * @param string $workspace workspace represented with a remote ID.
+     * @param string $workspace Only the live workspace is supported: "live", "0", or an empty string.
+     * @throws OpInvalidArgumentException if the workspace is not supported.
      */
     public function __construct(
         string $table,
@@ -46,6 +48,14 @@ class RecordInstanceIdentifier implements \Stringable
         protected ?string $workspace = ''
     ) {
         $this->table = strtolower($table);
+
+        // Data for other workspaces must not end up in the live workspace.
+        if (!in_array(strtolower($workspace ?? ''), ['', '0', 'live'], true)) {
+            throw new OpInvalidArgumentException(
+                'The workspace "' . $workspace . '" can\'t be used. Only the live workspace is supported.',
+                1798387201
+            );
+        }
     }
 
     /**

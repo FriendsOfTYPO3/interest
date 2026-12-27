@@ -56,7 +56,8 @@ that you will be using:
    the default language if not supplied.
 
 **[workspace]**
-   *(Not yet implemented. Will be ignored.)*
+   *(Not yet implemented.)* Only the live workspace is supported. You can leave
+   it out or use `live` or `0`. Any other value results in an error.
 
 **[data]**
    The data you would like to write to a record. Compatible with DataHandler,

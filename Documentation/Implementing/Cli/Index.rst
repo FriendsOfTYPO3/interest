@@ -100,7 +100,7 @@ The commands share these arguments:
 `LANGUAGE`
    The language as an RFC 1766/3066 string, e.g. `nb` or `sv-SE`.
 `WORKSPACE`
-   *(Not yet implemented. Will be ignored.)*
+   *(Not yet implemented.)* Only `live` and `0` are accepted.
 
 .. _implementing-cli-clearhash:
 

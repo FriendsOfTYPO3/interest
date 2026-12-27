@@ -40,7 +40,7 @@ abstract class AbstractReceiveCommandController extends AbstractRecordCommandCon
             ->addArgument(
                 'workspace',
                 InputArgument::OPTIONAL,
-                'Not yet implemented.'
+                'Not yet implemented. Only "live" and "0" are accepted.'
             );
     }
 
