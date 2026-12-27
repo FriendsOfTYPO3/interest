@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\RequestHandler\Exception;
 
-use GuzzleHttp\Exception\RequestException as GuzzleRequestException;
 use Psr\Http\Message\RequestInterface;
 
 /**
- * Abstract class for handler exceptions.
+ * Abstract class for handler exceptions. The exception code is the HTTP status code of the response.
  */
-abstract class AbstractRequestHandlerException extends GuzzleRequestException
+abstract class AbstractRequestHandlerException extends \RuntimeException
 {
     protected const RESPONSE_CODE = 400;
 
@@ -18,18 +17,16 @@ abstract class AbstractRequestHandlerException extends GuzzleRequestException
      * @param string $message
      * @param RequestInterface $request
      */
-    public function __construct(string $message, RequestInterface $request)
+    public function __construct(string $message, private readonly RequestInterface $request)
     {
-        parent::__construct($message, $request, static::RESPONSE_CODE);
+        parent::__construct($message, static::RESPONSE_CODE);
     }
 
     /**
      * @return RequestInterface
-     *
-     * phpcs:disable Generic.CodeAnalysis.UselessOverridingMethod
      */
     public function getRequest(): RequestInterface
     {
-        return parent::getRequest();
+        return $this->request;
     }
 }
