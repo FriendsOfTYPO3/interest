@@ -39,21 +39,22 @@ class EntryPointTest extends FunctionalTestCase
     #[Test]
     public function requestsToEntryPointFromEnvironmentVariableAreRouted(): void
     {
-        $authorization = 'basic ' . base64_encode('admin:password');
-
         $response = $this->executeFrontendSubRequest(
             (new InternalRequest('http://localhost/interestapi/authenticate'))
                 ->withMethod('POST')
-                ->withHeader('Authorization', $authorization)
+                ->withHeader('Authorization', 'basic ' . base64_encode('admin:password'))
         );
 
         self::assertSame(200, $response->getStatusCode(), 'Authentication is successful');
-        self::assertNotSame('', json_decode((string)$response->getBody(), true)['token'] ?? '', 'Token is returned');
+
+        $token = json_decode((string)$response->getBody(), true)['token'] ?? '';
+
+        self::assertNotSame('', $token, 'Token is returned');
 
         $response = $this->executeFrontendSubRequest(
             (new InternalRequest('http://localhost/interestapi/pages/EntryPointPage'))
                 ->withMethod('POST')
-                ->withHeader('Authorization', $authorization)
+                ->withHeader('Authorization', 'Bearer ' . $token)
                 ->withBody((new StreamFactory())->createStream('{"data":{"title":"Test","pid":"RootPage"}}'))
         );
 

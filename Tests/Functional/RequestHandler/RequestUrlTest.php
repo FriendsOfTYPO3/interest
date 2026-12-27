@@ -57,18 +57,24 @@ class RequestUrlTest extends AbstractRecordRequestHandlerTestCase
     #[Test]
     public function queryStringIsIgnoredWhenAuthenticating(): void
     {
-        $response = $this->sendRequest('authenticate?unknown=1');
+        $response = $this->sendRequest(
+            'authenticate?unknown=1',
+            '',
+            'basic ' . base64_encode('admin:password')
+        );
 
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         self::assertArrayHasKey('token', json_decode((string)$response->getBody(), true));
     }
 
-    protected function sendRequest(string $url, string $body = ''): ResponseInterface
+    protected function sendRequest(string $url, string $body, ?string $authorizationValue = null): ResponseInterface
     {
+        $authorizationValue ??= self::requestAuthenticationDataProvider()['admin user with bearer token'][1];
+
         return $this->executeFrontendSubRequest(
             (new InternalRequest('http://localhost/rest/' . $url))
                 ->withMethod('POST')
-                ->withHeader('Authorization', 'basic ' . base64_encode('admin:password'))
+                ->withHeader('Authorization', $authorizationValue)
                 ->withBody((new StreamFactory())->createStream($body))
         );
     }
