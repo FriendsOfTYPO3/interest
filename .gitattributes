@@ -12,6 +12,7 @@
 /Resources/Private/.prettierrc.js export-ignore
 /Resources/Private/package.json export-ignore
 /Resources/Private/stylelint.config.js export-ignore
+/Build/ export-ignore
 /Tests/ export-ignore
 /codeception.yml export-ignore
 /phive.xml export-ignore
