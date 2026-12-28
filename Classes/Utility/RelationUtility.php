@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Utility;
 
 use FriendsOfTYPO3\Interest\DataHandling\DataHandler;
-use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\UpdateCountOnForeignSideOfInlineRecordEventHandler;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -121,118 +120,55 @@ class RelationUtility
     }
 
     /**
-     * Returns the UIDs of records that share the same parent. Including the record $localUid itself.
+     * Update the relation count for inline (IRRE) and file fields in parent records to this record.
+     *
+     * @see UpdateCountOnForeignSideOfInlineRecord
      *
      * @param string $localTable
-     * @param int $localUid
-     * @param string $foreignTable
-     * @param string $foreignField
-     * @param int|string|null $recordType
-     * @return array[] One key and one value. Key is the foreign table record UID and value is an array of relations.
+     * @param int $localUid The child record. It can be soft-deleted.
      */
-    public static function getSiblingRelationsOfForeignParent(
-        string $localTable,
-        int $localUid,
-        string $foreignTable,
-        string $foreignField,
-        $recordType = null
-    ): array {
-        $rowWithTypeField = [];
-
-        $typeField = TcaUtility::getTypeFieldForTable($foreignTable);
-
-        if ($typeField !== null || $recordType === null) {
-            $rowWithTypeField = [$typeField => $recordType];
-        }
-
-        $parentTableFieldConfig = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
-            $foreignTable,
-            $foreignField,
-            $rowWithTypeField
-        );
-
-        /** @var RelationHandler $relationHandler */
-        $relationHandler = GeneralUtility::makeInstance(RelationHandler::class);
-
-        $relationHandler->start(
-            $localUid,
-            $localTable,
-            $parentTableFieldConfig['MM'] ?? '',
-            0,
-            $foreignTable,
-            $parentTableFieldConfig
-        );
-
-        $relationHandler->getFromDB();
-
-        $result = $relationHandler->results[$localTable][$localUid];
-
-        if ($result[$parentTableFieldConfig['foreign_table_field']] !== $foreignTable) {
-            return [];
-        }
-
-        $relations = self::getRelationsFromFieldConfiguration(
-            $foreignTable,
-            $result[$parentTableFieldConfig['foreign_field']],
-            $parentTableFieldConfig
-        );
-
-        if (!in_array($localUid, $relations[$localTable], true)) {
-            return [];
-        }
-
-        return [$result[$parentTableFieldConfig['foreign_field']] => $relations];
-    }
-
-    /**
-     * Update the relation count for inline (IRRE) fields in parent records to this record.
-     *
-     * @see UpdateCountOnForeignSideOfInlineRecordEventHandler
-     *
-     * @param string $localTable
-     * @param int $localUid
-     * @param int $countModifier Number to add or subtract from the count.
-     */
-    public static function updateParentRecordInlineFieldRelationCount(
-        string $localTable,
-        int $localUid,
-        int $countModifier = 0
-    ): void {
+    public static function updateParentRecordInlineFieldRelationCount(string $localTable, int $localUid): void
+    {
         $inlineRelations = TcaUtility::getInlineRelationsToTable($localTable);
 
         if (count($inlineRelations) === 0) {
             return;
         }
 
+        $childRecord = DatabaseUtility::getRecordIncludingDeleted($localTable, $localUid);
+
+        if ($childRecord === null) {
+            return;
+        }
+
         foreach ($inlineRelations as $foreignTable => $fields) {
+            $typeField = TcaUtility::getTypeFieldForTable($foreignTable);
+
             foreach ($fields as $foreignFieldName => $recordTypes) {
                 foreach ($recordTypes as $recordType) {
-                    $result = self::getSiblingRelationsOfForeignParent(
-                        $localTable,
-                        $localUid,
+                    $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
                         $foreignTable,
                         $foreignFieldName,
-                        $recordType
+                        $typeField === null ? [] : [$typeField => $recordType]
                     );
 
-                    $foreignUid = array_key_first($result);
-                    $relations = $result[$foreignUid];
-
-                    if (count($relations) === 0) {
+                    if (!self::isChildRecordInField($childRecord, $foreignTable, $fieldConfiguration)) {
                         continue;
                     }
 
-                    $count = array_reduce(
-                        $relations,
-                        fn(int $carry, array $records) => $carry + count($records),
-                        0
+                    $foreignUid = (int)$childRecord[$fieldConfiguration['foreign_field']];
+
+                    $relations = self::getRelationsFromFieldConfiguration(
+                        $foreignTable,
+                        $foreignUid,
+                        $fieldConfiguration
                     );
 
                     $queryBuilder = DatabaseUtility::getQueryBuilderForTable($foreignTable);
 
                     $queryBuilder
                         ->update($foreignTable)
-                        ->set($foreignFieldName, $count + $countModifier)
+                        ->set($foreignFieldName, count($relations[$localTable] ?? []))
                         ->where(
                             $queryBuilder->expr()->eq(
                                 'uid',
@@ -240,9 +176,44 @@ class RelationUtility
                             )
                         )
                         ->executeStatement();
+
+                    // The relations are the same for the other record types.
+                    break;
                 }
             }
         }
+    }
+
+    /**
+     * Returns true if a record is a child record in an inline or file field.
+     *
+     * @param array $childRecord
+     * @param string $parentTable
+     * @param array $fieldConfiguration TCA configuration of the field in the parent table.
+     * @return bool
+     */
+    protected static function isChildRecordInField(
+        array $childRecord,
+        string $parentTable,
+        array $fieldConfiguration
+    ): bool {
+        if ((int)($childRecord[$fieldConfiguration['foreign_field'] ?? ''] ?? 0) === 0) {
+            return false;
+        }
+
+        $matchFields = $fieldConfiguration['foreign_match_fields'] ?? [];
+
+        if (($fieldConfiguration['foreign_table_field'] ?? '') !== '') {
+            $matchFields[$fieldConfiguration['foreign_table_field']] = $parentTable;
+        }
+
+        foreach ($matchFields as $matchField => $value) {
+            if ((string)($childRecord[$matchField] ?? '') !== (string)$value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
