@@ -57,6 +57,29 @@ class DatabaseUtility
     }
 
     /**
+     * Returns a record even if it has been soft-deleted.
+     *
+     * @param string $table
+     * @param int $uid
+     * @return array|null
+     */
+    public static function getRecordIncludingDeleted(string $table, int $uid): ?array
+    {
+        $queryBuilder = self::getQueryBuilderForTable($table);
+
+        $queryBuilder->getRestrictions()->removeAll();
+
+        $row = $queryBuilder
+            ->select('*')
+            ->from($table)
+            ->where($queryBuilder->expr()->eq('uid', $uid))
+            ->executeQuery()
+            ->fetchAssociative();
+
+        return $row === false ? null : $row;
+    }
+
+    /**
      * @param string $table
      * @return QueryBuilder
      */
