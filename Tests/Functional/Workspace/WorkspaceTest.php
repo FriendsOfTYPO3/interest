@@ -34,20 +34,7 @@ class WorkspaceTest extends AbstractRecordRequestHandlerTestCase
     {
         parent::setUp();
 
-        $connection = $this->getConnectionPool()->getConnectionForTable('sys_workspace');
-
-        $connection->insert(
-            'sys_workspace',
-            ['uid' => 1, 'pid' => 0, 'title' => 'Spring', 'tx_interest_identifier' => 'spring']
-        );
-        $connection->insert(
-            'sys_workspace',
-            ['uid' => 2, 'pid' => 0, 'title' => 'Editors', 'members' => 'be_users_' . self::EDITOR_ID]
-        );
-        $connection->insert(
-            'sys_workspace',
-            ['uid' => 3, 'pid' => 0, 'title' => 'Deleted', 'tx_interest_identifier' => 'gone', 'deleted' => 1]
-        );
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Workspaces.csv');
     }
 
     protected function tearDown(): void
@@ -367,6 +354,8 @@ class WorkspaceTest extends AbstractRecordRequestHandlerTestCase
             []
         );
         $dataHandler->process_datamap();
+
+        self::assertArrayHasKey('NEW1', $dataHandler->substNEWwithIDs, implode(', ', $dataHandler->errorLog));
 
         $workspace = $this
             ->getConnectionPool()
