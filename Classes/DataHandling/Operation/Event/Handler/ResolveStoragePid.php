@@ -10,7 +10,9 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHan
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -37,7 +39,10 @@ class ResolveStoragePid implements RecordOperationEventHandlerInterface
             return;
         }
 
-        if (($GLOBALS['TCA'][$event->getRecordOperation()->getTable()]['ctrl']['rootLevel'] ?? null) === 1) {
+        $rootLevelCapability = TcaUtility::getSchema($event->getRecordOperation()->getTable())
+            ?->getCapability(TcaSchemaCapability::RestrictionRootLevel);
+
+        if ($rootLevelCapability?->getRootLevelType() === 1) {
             $event->getRecordOperation()->setStoragePid(0);
 
             return;

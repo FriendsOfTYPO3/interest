@@ -9,6 +9,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperation
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException;
+use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
@@ -31,9 +32,11 @@ class ValidateFieldNames implements RecordOperationEventHandlerInterface
             return;
         }
 
+        $schema = TcaUtility::getSchema($event->getRecordOperation()->getTable());
+
         $fieldsNotInTca = array_diff_key(
             $event->getRecordOperation()->getDataForDataHandler(),
-            $GLOBALS['TCA'][$event->getRecordOperation()->getTable()]['columns'] ?? []
+            array_flip($schema?->getFields()->getNames() ?? [])
         );
 
         if (count(array_diff(array_keys($fieldsNotInTca), ['pid'])) > 0) {

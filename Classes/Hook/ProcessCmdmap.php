@@ -6,8 +6,10 @@ namespace FriendsOfTYPO3\Interest\Hook;
 
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
+use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use FriendsOfTYPO3\Interest\Workspace\PublishedRecordProcessor;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -66,7 +68,12 @@ class ProcessCmdmap
     {
         $row = DatabaseUtility::getRecord($table, $uid);
 
-        $deleteField = $GLOBALS['TCA'][$table]['ctrl']['delete'] ?? null;
-        return !($row === null || $deleteField === null || $row[$deleteField] === 1);
+        $schema = TcaUtility::getSchema($table);
+
+        if ($row === null || $schema?->hasCapability(TcaSchemaCapability::SoftDelete) !== true) {
+            return false;
+        }
+
+        return $row[$schema->getCapability(TcaSchemaCapability::SoftDelete)->getFieldName()] !== 1;
     }
 }

@@ -73,8 +73,10 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
             $recordOperation->getUid()
         ) ?? $recordOperation->getDataForDataHandler();
 
+        $schema = TcaUtility::getSchema($recordOperation->getTable());
+
         $fieldConfigurations = [];
-        foreach (array_keys($GLOBALS['TCA'][$recordOperation->getTable()]['columns']) as $fieldName) {
+        foreach ($schema?->getFields()->getNames() ?? [] as $fieldName) {
             $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
                 $recordOperation->getTable(),
                 $fieldName,
