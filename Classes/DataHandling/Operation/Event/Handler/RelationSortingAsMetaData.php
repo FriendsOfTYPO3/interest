@@ -107,9 +107,20 @@ class RelationSortingAsMetaData implements RecordOperationEventHandlerInterface
 
         $mappingRepository->setMetaDataValue(
             $recordOperation->getRemoteId(),
-            self::class,
+            self::getMetaDataKey($recordOperation->getWorkspaceId()),
             $sortingIntents
         );
+    }
+
+    /**
+     * Returns the meta data key for the sorting intent in a workspace.
+     *
+     * @param int $workspaceId
+     * @return string
+     */
+    public static function getMetaDataKey(int $workspaceId): string
+    {
+        return self::class . ($workspaceId === 0 ? '' : '|||W' . $workspaceId);
     }
 
     /**

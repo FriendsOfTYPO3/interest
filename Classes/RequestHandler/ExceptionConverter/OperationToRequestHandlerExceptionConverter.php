@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\RequestHandler\ExceptionConverter;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AccessRestrictedException as OpAccessRestrictedException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException as OpConflictException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\DataHandlerErrorException as OpDataHandlerErrorException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException as OpIdentityConflictException;
@@ -12,6 +13,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IncompleteOperation
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException as OpInvalidArgumentException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\MissingArgumentException as OpMissingArgumentException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\NotFoundException as OpNotFoundException;
+use FriendsOfTYPO3\Interest\RequestHandler\Exception\AccessRestrictedException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\ConflictException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\DataHandlerErrorException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\IncompleteOperationException;
@@ -23,6 +25,7 @@ use Psr\Http\Message\ServerRequestInterface;
 final class OperationToRequestHandlerExceptionConverter
 {
     private const EXCEPTION_MAP = [
+        OpAccessRestrictedException::class => AccessRestrictedException::class,
         OpConflictException::class => ConflictException::class,
         OpDataHandlerErrorException::class => DataHandlerErrorException::class,
         OpIdentityConflictException::class => ConflictException::class,

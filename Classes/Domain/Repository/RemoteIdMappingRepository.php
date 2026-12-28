@@ -10,6 +10,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictExc
 use FriendsOfTYPO3\Interest\Domain\Repository\Exception\InvalidQueryResultException;
 use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use TYPO3\CMS\Core\Database\Connection;
 
 /**
@@ -135,7 +136,11 @@ class RemoteIdMappingRepository extends AbstractRepository
                 'remote_id' => $remoteId,
                 'table' => $tableName,
                 'uid_local' => $uid,
-                'record_hash' => $recordOperation === null ? '' : $recordOperation->getHash(),
+                // The hash is only used in the live workspace.
+                'record_hash' => $recordOperation instanceof AbstractRecordOperation
+                    && $recordOperation->getWorkspaceId() === 0
+                    ? $recordOperation->getHash()
+                    : '',
                 'crdate' => time(),
                 'tstamp' => time(),
                 'touched' => time(),
@@ -246,11 +251,18 @@ class RemoteIdMappingRepository extends AbstractRepository
      * Checks if a relation to a local ID exists for remoteId.
      *
      * @param string $remoteId
+     * @param int|null $workspaceId If set, only returns true if the record is visible in this workspace.
      * @return bool
      */
-    public function exists(string $remoteId): bool
+    public function exists(string $remoteId, ?int $workspaceId = null): bool
     {
-        return (bool)$this->get($remoteId);
+        $uid = $this->get($remoteId);
+
+        if ($uid === 0 || $workspaceId === null) {
+            return $uid !== 0;
+        }
+
+        return WorkspaceUtility::isVisible((string)$this->table($remoteId), $uid, $workspaceId);
     }
 
     /**
@@ -326,9 +338,13 @@ class RemoteIdMappingRepository extends AbstractRepository
     {
         $queryBuilder = $this->getQueryBuilder();
 
+        // The hash represents the data in the live record.
+        if ($recordOperation->getWorkspaceId() === 0) {
+            $queryBuilder->set('record_hash', $recordOperation->getHash());
+        }
+
         $queryBuilder
             ->update(self::TABLE_NAME)
-            ->set('record_hash', $recordOperation->getHash())
             ->set('tstamp', time())
             ->set('touched', time())
             ->where(
@@ -341,7 +357,24 @@ class RemoteIdMappingRepository extends AbstractRepository
     }
 
     /**
-     * Returns true if the $recordOperation is the same as last time we updated this remote ID.
+     * Clears the hash of a remote ID, so the next operation is executed even if it is the same as the previous one.
+     *
+     * @param string $remoteId
+     */
+    public function clearHash(string $remoteId): void
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        $queryBuilder
+            ->update(self::TABLE_NAME)
+            ->set('record_hash', '')
+            ->where($queryBuilder->expr()->eq('remote_id', $queryBuilder->createNamedParameter($remoteId)))
+            ->executeStatement();
+    }
+
+    /**
+     * Returns true if the $recordOperation is the same as last time we updated this remote ID. Always returns false in
+     * workspaces, as drafts can be published or discarded at any time.
      *
      * @param AbstractRecordOperation $recordOperation
      * @return bool
@@ -354,6 +387,10 @@ class RemoteIdMappingRepository extends AbstractRepository
         }
 
         $this->touch($recordOperation->getRemoteId());
+
+        if ($recordOperation->getWorkspaceId() !== 0) {
+            return false;
+        }
 
         $queryBuilder = $this->getQueryBuilder();
 

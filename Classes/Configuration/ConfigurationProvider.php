@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Configuration;
 
+use FriendsOfTYPO3\Interest\Workspace\WorkspaceResolver;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -62,6 +64,37 @@ class ConfigurationProvider implements SingletonInterface
     public function getExtensionConfiguration(): array
     {
         return $this->extensionConfiguration;
+    }
+
+    /**
+     * Returns the workspace to use if a request doesn't include one: "live", a workspace ID, or a workspace's API
+     * identifier. The backend user's UserTS overrides the extension configuration.
+     *
+     * @return string
+     */
+    public function getDefaultWorkspace(): string
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+
+        $userWorkspace = $backendUser instanceof BackendUserAuthentication
+            ? (string)($backendUser->getTSConfig()['tx_interest.']['defaultWorkspace'] ?? '')
+            : '';
+
+        $defaultWorkspace = (string)(
+            getenv('APP_INTEREST_DEFAULT_WORKSPACE') !== false
+            ? getenv('APP_INTEREST_DEFAULT_WORKSPACE')
+            : ($this->extensionConfiguration['defaultWorkspace'] ?? '')
+        );
+
+        foreach ([$userWorkspace, $defaultWorkspace] as $workspace) {
+            $workspace = strtolower(trim($workspace));
+
+            if ($workspace !== '') {
+                return $workspace;
+            }
+        }
+
+        return WorkspaceResolver::LIVE_WORKSPACE;
     }
 
     /**

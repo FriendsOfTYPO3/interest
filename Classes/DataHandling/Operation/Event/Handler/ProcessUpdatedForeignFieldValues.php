@@ -9,6 +9,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\Relatio
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -40,7 +41,15 @@ class ProcessUpdatedForeignFieldValues implements RecordOperationEventHandlerInt
 
             foreach ($this->getRelationsFromMessage($message) as $relationTable => $relationTableValues) {
                 foreach ($relationTableValues as $relationRecordId) {
-                    if (!in_array((string)$relationRecordId, $newValues, true)) {
+                    if (
+                        !in_array((string)$relationRecordId, $newValues, true)
+                        // Deleting a record that is already deleted in the workspace would restore it.
+                        && !WorkspaceUtility::isDeleted(
+                            $relationTable,
+                            (int)$relationRecordId,
+                            $recordOperation->getWorkspaceId()
+                        )
+                    ) {
                         $recordOperation->getDataHandler()->cmdmap[$relationTable][$relationRecordId]['delete'] = 1;
                     }
                 }

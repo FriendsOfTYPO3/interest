@@ -231,10 +231,7 @@ class ProcessDeferredRecordOperationsTest extends UnitTestCase
             'arguments' => [
                 new RecordRepresentation(
                     [],
-                    new RecordInstanceIdentifier(
-                        'tablename',
-                        'deferredRecordRemoteId'
-                    )
+                    new RecordInstanceIdentifier('tablename', 'deferredRecordRemoteId', '', 'live')
                 ),
                 [],
             ],

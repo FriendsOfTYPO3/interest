@@ -252,32 +252,32 @@ jobs:
           - typo3-version: ^13.4
             php-version: 8.2
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.2
             composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.3
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.3
             composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.4
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.4
             composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.5
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"
           - typo3-version: ^13.4
             php-version: 8.5
             composer-dependencies: lowest
-            additional-requirements: "typo3/cms-reactions:^13.4"
+            additional-requirements: "typo3/cms-reactions:^13.4 typo3/cms-workspaces:^13.4"

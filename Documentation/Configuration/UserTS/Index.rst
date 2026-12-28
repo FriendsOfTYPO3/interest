@@ -81,6 +81,16 @@ UserTS properties
 UserTS configuration properties are set within `tx_interest` in the UserTS field
 of a backend user or backend user group, or within a .userts file.
 
+.. confval:: defaultWorkspace
+
+   :Required: false
+   :Type: string
+   :Default: The :ref:`default workspace <confval-default-workspace>` in the
+      extension configuration
+
+   The :ref:`workspace <implementing-workspaces>` to use if a request doesn't
+   include one: `live`, a workspace ID, or a workspace's API identifier.
+
 .. confval:: persistence.hashedSubfolders
 
    :Required: false

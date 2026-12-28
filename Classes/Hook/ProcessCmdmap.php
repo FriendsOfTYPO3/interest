@@ -6,6 +6,7 @@ namespace FriendsOfTYPO3\Interest\Hook;
 
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
+use FriendsOfTYPO3\Interest\Workspace\PublishedRecordProcessor;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -43,6 +44,18 @@ class ProcessCmdmap
             if ($remoteId !== false) {
                 $mappingRepository->remove($remoteId);
             }
+        }
+    }
+
+    /**
+     * Called when all commands have been processed, including publishing.
+     *
+     * @param DataHandler $dataHandler
+     */
+    public function processCmdmap_afterFinish(DataHandler $dataHandler): void
+    {
+        if ($dataHandler->isOuterMostInstance()) {
+            GeneralUtility::makeInstance(PublishedRecordProcessor::class)->process();
         }
     }
 

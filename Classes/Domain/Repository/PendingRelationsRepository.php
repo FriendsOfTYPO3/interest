@@ -54,15 +54,16 @@ class PendingRelationsRepository extends AbstractRepository
      * @param string $field
      * @param int $uid
      * @param array $remoteIds
+     * @param int $workspaceId
      */
-    public function set(string $table, string $field, int $uid, array $remoteIds): void
+    public function set(string $table, string $field, int $uid, array $remoteIds, int $workspaceId = 0): void
     {
-        $this->removeLocal($table, $field, $uid);
+        $this->removeLocal($table, $field, $uid, $workspaceId);
 
         $remoteIds = array_filter($remoteIds);
 
         foreach ($remoteIds as $remoteId) {
-            $this->setSingle($table, $field, $uid, $remoteId);
+            $this->setSingle($table, $field, $uid, $remoteId, $workspaceId);
         }
     }
 
@@ -73,9 +74,15 @@ class PendingRelationsRepository extends AbstractRepository
      * @param string $field
      * @param int $uid
      * @param string $remoteId
+     * @param int $workspaceId
      */
-    public function setSingle(string $table, string $field, int $uid, string $remoteId): void
-    {
+    public function setSingle(
+        string $table,
+        string $field,
+        int $uid,
+        string $remoteId,
+        int $workspaceId = 0
+    ): void {
         $queryBuilder = $this->getQueryBuilder();
 
         $queryBuilder
@@ -85,6 +92,7 @@ class PendingRelationsRepository extends AbstractRepository
                 'table' => $table,
                 'field' => $field,
                 'record_uid' => $uid,
+                'workspace' => $workspaceId,
             ])
             ->executeStatement();
     }
@@ -95,8 +103,9 @@ class PendingRelationsRepository extends AbstractRepository
      * @param string $table
      * @param string|null $field If null, all pending relations for this UID will be removed.
      * @param int $uid
+     * @param int|null $workspaceId If null, pending relations in all workspaces will be removed.
      */
-    public function removeLocal(string $table, ?string $field, int $uid): void
+    public function removeLocal(string $table, ?string $field, int $uid, ?int $workspaceId = null): void
     {
         $queryBuilder = $this->getQueryBuilder();
 
@@ -122,6 +131,10 @@ class PendingRelationsRepository extends AbstractRepository
             );
         }
 
+        if ($workspaceId !== null) {
+            $queryBuilder->andWhere($queryBuilder->expr()->eq('workspace', $workspaceId));
+        }
+
         $queryBuilder->executeStatement();
     }
 
@@ -132,9 +145,15 @@ class PendingRelationsRepository extends AbstractRepository
      * @param string $field
      * @param int $uid
      * @param string $remoteId
+     * @param int $workspaceId
      */
-    public function removeSingle(string $table, string $field, int $uid, string $remoteId): void
-    {
+    public function removeSingle(
+        string $table,
+        string $field,
+        int $uid,
+        string $remoteId,
+        int $workspaceId = 0
+    ): void {
         $queryBuilder = $this->getQueryBuilder();
 
         $queryBuilder
@@ -155,17 +174,19 @@ class PendingRelationsRepository extends AbstractRepository
                 $queryBuilder->expr()->eq(
                     'remote_id',
                     $queryBuilder->createNamedParameter($remoteId)
-                )
+                ),
+                $queryBuilder->expr()->eq('workspace', $workspaceId)
             )
             ->executeStatement();
     }
 
     /**
-     * Removes all existing pending relations for $remoteId.
+     * Removes all existing pending relations for $remoteId in a workspace.
      *
      * @param string $remoteId
+     * @param int $workspaceId
      */
-    public function removeRemote(string $remoteId): void
+    public function removeRemote(string $remoteId, int $workspaceId = 0): void
     {
         $queryBuilder = $this->getQueryBuilder();
 
@@ -175,7 +196,53 @@ class PendingRelationsRepository extends AbstractRepository
                 $queryBuilder->expr()->eq(
                     'remote_id',
                     $queryBuilder->createNamedParameter($remoteId)
-                )
+                ),
+                $queryBuilder->expr()->eq('workspace', $workspaceId)
+            )
+            ->executeStatement();
+    }
+
+    /**
+     * Moves the pending relations of a published draft to the live workspace. They replace pending relations from the
+     * same fields.
+     *
+     * @param string $table
+     * @param int $uid
+     * @param int $workspaceId
+     */
+    public function publish(string $table, int $uid, int $workspaceId): void
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        $fields = $queryBuilder
+            ->select('field')
+            ->from(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->eq('table', $queryBuilder->createNamedParameter($table)),
+                $queryBuilder->expr()->eq('record_uid', $uid),
+                $queryBuilder->expr()->eq('workspace', $workspaceId)
+            )
+            ->groupBy('field')
+            ->executeQuery()
+            ->fetchFirstColumn();
+
+        if ($fields === []) {
+            return;
+        }
+
+        foreach ($fields as $field) {
+            $this->removeLocal($table, $field, $uid, 0);
+        }
+
+        $queryBuilder = $this->getQueryBuilder();
+
+        $queryBuilder
+            ->update(self::TABLE_NAME)
+            ->set('workspace', 0)
+            ->where(
+                $queryBuilder->expr()->eq('table', $queryBuilder->createNamedParameter($table)),
+                $queryBuilder->expr()->eq('record_uid', $uid),
+                $queryBuilder->expr()->eq('workspace', $workspaceId)
             )
             ->executeStatement();
     }

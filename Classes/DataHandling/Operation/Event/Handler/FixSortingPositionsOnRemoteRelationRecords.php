@@ -10,8 +10,8 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperation
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\DataHandlerErrorException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
-use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
+use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -61,7 +61,7 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
     {
         $recordOperation = $this->event->getRecordOperation();
 
-        $persistedRecordData = DatabaseUtility::getRecord(
+        $persistedRecordData = WorkspaceUtility::getRecord(
             $recordOperation->getTable(),
             $recordOperation->getUid()
         ) ?? $recordOperation->getDataForDataHandler();
@@ -112,7 +112,10 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
 
         $orderingIntents = $this->mappingRepository->getMetaDataValue(
             $foreignRemoteId,
-            RelationSortingAsMetaData::class
+            RelationSortingAsMetaData::getMetaDataKey($this->event->getRecordOperation()->getWorkspaceId())
+        ) ?? $this->mappingRepository->getMetaDataValue(
+            $foreignRemoteId,
+            RelationSortingAsMetaData::getMetaDataKey(0)
         ) ?? [];
 
         $fieldOrderingIntent = $this->findOrderingIntentContainingRemoteId($orderingIntents, $localRemoteId);
@@ -123,10 +126,12 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
 
         [$fieldName, $orderingIntent] = $fieldOrderingIntent;
 
+        $relationRecord = WorkspaceUtility::getRecord($table, $relationId);
+
         $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides(
             $table,
             $fieldName,
-            DatabaseUtility::getRecord($table, $relationId)
+            $relationRecord
         );
 
         /** @var RelationHandler $relationHandler */
@@ -138,7 +143,8 @@ class FixSortingPositionsOnRemoteRelationRecords implements RecordOperationEvent
                 ? $fieldConfiguration['allowed']
                 : $fieldConfiguration['foreign_table'],
             $fieldConfiguration['MM'] ?? '',
-            $relationId,
+            // Drafts have their own MM relations.
+            $relationRecord['uid'] ?? $relationId,
             $table,
             $fieldConfiguration
         );

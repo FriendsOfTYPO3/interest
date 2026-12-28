@@ -18,7 +18,9 @@ class DeferIfPidDoesNotYetExist extends AbstractDetermineDeferredRecordOperation
 
         $pid = $this->getEvent()->getRecordOperation()->getDataForDataHandler()['pid'][0] ?? null;
 
-        if ($pid !== null && $mappingRepository->exists($pid)) {
+        $workspaceId = $this->getEvent()->getRecordOperation()->getWorkspaceId();
+
+        if ($pid !== null && $mappingRepository->exists($pid, $workspaceId)) {
             return null;
         }
 

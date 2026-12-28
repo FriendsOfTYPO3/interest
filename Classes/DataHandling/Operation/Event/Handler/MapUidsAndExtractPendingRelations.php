@@ -55,7 +55,7 @@ class MapUidsAndExtractPendingRelations implements RecordOperationEventHandlerIn
         $prefixTableToUid = TcaUtility::hasRelationToMultipleTables($this->recordOperation->getTable(), $fieldName);
 
         foreach ($fieldValue as $remoteIdRelation) {
-            if ($this->mappingRepository->exists($remoteIdRelation)) {
+            if ($this->mappingRepository->exists($remoteIdRelation, $this->recordOperation->getWorkspaceId())) {
                 $uid = $this->mappingRepository->get($remoteIdRelation);
 
                 if ($prefixTableToUid) {
