@@ -10,7 +10,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHan
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
 
 /**
- * Updates the inline relation record count stored in the parent record field before we delete one of the relations.
+ * Updates the inline relation record count stored in the parent record after one of the child records has been deleted.
  *
  * When a parent record has an inline (IRRE) relation to a child record, TYPO3 stores the relation count (the number of
  * relations) in the parent record field used for the relation. Child relation records could e.g. be sys_file_reference
@@ -21,10 +21,10 @@ use FriendsOfTYPO3\Interest\Utility\RelationUtility;
  *
  * If the record count is higher than the actual number of relations, Extbase will trigger an exception.
  *
- * Given a DeleteRecordOperation, this  iterates through all tables and fields that potentially could have
- * a parent relationship to the record being deleted. When it finds a parent record, it will count the number of child
- * relations, subtract 1 for the record being deleted, and update the count field in the parent record. The
- * also takes record-type-related changes to a field's configuration into account.
+ * Given a DeleteRecordOperation, this iterates through all tables and fields that potentially could have
+ * a parent relationship to the record being deleted. When it finds a parent record, it will count the number of
+ * remaining child relations and update the count field in the parent record. It also takes record-type-related changes
+ * to a field's configuration into account.
  */
 class UpdateCountOnForeignSideOfInlineRecord implements RecordOperationEventHandlerInterface
 {
@@ -50,8 +50,7 @@ class UpdateCountOnForeignSideOfInlineRecord implements RecordOperationEventHand
     {
         RelationUtility::updateParentRecordInlineFieldRelationCount(
             $event->getRecordOperation()->getTable(),
-            $event->getRecordOperation()->getUid(),
-            -1
+            $event->getRecordOperation()->getUid()
         );
     }
 }

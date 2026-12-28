@@ -159,7 +159,7 @@ class TcaUtility
     }
 
     /**
-     * Finds inline relations and adds them to self::$inlineRelationsToTablesCache.
+     * Finds inline and file relations and adds them to self::$inlineRelationsToTablesCache.
      */
     protected static function populateInlineRelationsToTablesCache(): void
     {
@@ -180,7 +180,7 @@ class TcaUtility
                         $row
                     );
 
-                    if ($fieldConfig['type'] === 'inline') {
+                    if (in_array($fieldConfig['type'], ['inline', 'file'], true)) {
                         self::$inlineRelationsToTablesCache[$fieldConfig['foreign_table']][$table][$fieldName][]
                             = $recordTypeKey;
                     }
