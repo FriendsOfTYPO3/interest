@@ -100,7 +100,8 @@ The commands share these arguments:
 `LANGUAGE`
    The language as an RFC 1766/3066 string, e.g. `nb` or `sv-SE`.
 `WORKSPACE`
-   *(Not yet implemented. Will be ignored.)*
+   The :ref:`workspace <implementing-workspaces>`: `live`, a workspace ID, or a
+   workspace's API identifier.
 
 .. _implementing-cli-clearhash:
 

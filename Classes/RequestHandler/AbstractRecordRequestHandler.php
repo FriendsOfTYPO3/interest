@@ -111,8 +111,8 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             $table,
             $remoteId,
             $language,
-            // Always a string if it is a part of the URL.
-            $workspace === null ? null : (int)$workspace
+            // An integer if it is supplied as a number in the JSON data.
+            $workspace === null ? null : (string)$workspace
         );
 
         $this->data = $data;
@@ -230,7 +230,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
      * @param string|null $table
      * @param string|null $remoteId
      * @param string|null $language
-     * @param int|null $workspace
+     * @param string|null $workspace
      * @return array
      */
     protected function formatDataArray(
@@ -238,7 +238,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         ?string $table,
         ?string $remoteId,
         ?string $language,
-        ?int $workspace
+        ?string $workspace
     ): array {
         $layerCount = 0;
 

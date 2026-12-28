@@ -47,6 +47,7 @@ class EventListenerRegistrationTest extends FunctionalTestCase
             'record operation invocation' => [
                 RecordOperationInvocationEvent::class,
                 [
+                    'restoreRecordDeletedInWorkspace',
                     'registerValuesOfRelationFields',
                     'addResolvedPendingRelationsToDataHandler',
                     'processDatamap',

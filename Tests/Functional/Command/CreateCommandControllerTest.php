@@ -151,4 +151,21 @@ class CreateCommandControllerTest extends AbstractCommandControllerFunctionalTes
         self::assertSame(255, $exitCode);
         self::assertSame('Valid', $this->getRecordByRemoteId('pages', 'CommandValidBatchPage')['title']);
     }
+
+    #[Test]
+    public function unsupportedWorkspaceIsRejected(): void
+    {
+        $commandTester = $this->getCommandTester(new CreateCommandController('interest:create'));
+
+        $exitCode = $commandTester->execute([
+            'endpoint' => 'pages',
+            'remoteId' => 'CommandWorkspacePage',
+            'language' => '',
+            'workspace' => 'draft',
+            '--data' => '{"title":"Created by command","pid":"Dummy1234Page"}',
+        ]);
+
+        self::assertSame(255, $exitCode);
+        self::assertFalse($this->mappingRepository->exists('CommandWorkspacePage'), 'No record is created');
+    }
 }

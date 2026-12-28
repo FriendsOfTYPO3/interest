@@ -22,6 +22,7 @@ parameters:
     - Tests
 
   excludePaths:
+    - Classes/EventHandler/UpdateMappingOfPublishedRecord.php
     - Classes/Reaction/CreateUpdateDeleteReaction.php
     - Configuration/TCA/Overrides/sys_reaction.php
     - Tests/Functional/Reaction/CreateUpdateDeleteReactionTest.php

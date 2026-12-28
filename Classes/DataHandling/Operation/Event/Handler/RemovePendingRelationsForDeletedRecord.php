@@ -28,11 +28,15 @@ class RemovePendingRelationsForDeletedRecord implements RecordOperationEventHand
             $event->getRecordOperation()->isSuccessful()
             && $event->getRecordOperation() instanceof DeleteRecordOperation
         ) {
+            $workspaceId = $event->getRecordOperation()->getWorkspaceId();
+
             GeneralUtility::makeInstance(PendingRelationsRepository::class)
                 ->removeLocal(
                     $event->getRecordOperation()->getTable(),
                     null,
-                    $event->getRecordOperation()->getUid()
+                    $event->getRecordOperation()->getUid(),
+                    // If the live record is deleted, its drafts are deleted too.
+                    $workspaceId === 0 ? null : $workspaceId
                 );
         }
     }

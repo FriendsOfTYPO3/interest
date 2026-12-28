@@ -251,28 +251,28 @@ jobs:
           - lowest
         additional-requirements:
           - ""
-          - "typo3/cms-reactions:^14.0"
+          - "typo3/cms-reactions:^14.0 typo3/cms-workspaces:^14.0"
         database-driver:
           - pdo_sqlite
         include:
           - typo3-version: ^14.0
             php-version: 8.5
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^14.0"
+            additional-requirements: "typo3/cms-reactions:^14.0 typo3/cms-workspaces:^14.0"
             database-driver: mysqli
             database-image: "mysql:8.4"
             database-health-command: "mysqladmin ping -h 127.0.0.1"
           - typo3-version: ^14.0
             php-version: 8.5
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^14.0"
+            additional-requirements: "typo3/cms-reactions:^14.0 typo3/cms-workspaces:^14.0"
             database-driver: mysqli
             database-image: "mariadb:10.11"
             database-health-command: "healthcheck.sh --connect --innodb_initialized"
           - typo3-version: ^14.0
             php-version: 8.5
             composer-dependencies: highest
-            additional-requirements: "typo3/cms-reactions:^14.0"
+            additional-requirements: "typo3/cms-reactions:^14.0 typo3/cms-workspaces:^14.0"
             database-driver: pdo_pgsql
             database-image: "postgres:16"
             database-health-command: "pg_isready -h 127.0.0.1"

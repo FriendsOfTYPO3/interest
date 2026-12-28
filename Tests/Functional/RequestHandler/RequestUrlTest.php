@@ -28,6 +28,8 @@ class RequestUrlTest extends AbstractRecordRequestHandlerTestCase
                 'Url6|||L1',
                 1,
             ],
+            'live workspace in path' => ['tt_content/Url8/de/live', 'Url8|||L1', 1],
+            'live workspace in query string' => ['tt_content/Url9?workspace=live', 'Url9', 0],
             'unknown parameter in query string' => ['tt_content/Url7?unknown=a/b', 'Url7', 0],
         ];
     }
@@ -52,6 +54,36 @@ class RequestUrlTest extends AbstractRecordRequestHandlerTestCase
 
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         self::assertSame(1, $this->getLanguageId('UrlBatch|||L1'));
+    }
+
+    public static function unsupportedWorkspaceDataProvider(): array
+    {
+        $record = '{"pid":"RootPage","CType":"text","header":"Test"}';
+
+        return [
+            'ID in path' => ['tt_content/Unsupported/de/1', '{"data":' . $record . '}'],
+            'name in path' => ['tt_content/Unsupported/de/draft', '{"data":' . $record . '}'],
+            'ID in query string' => ['tt_content/Unsupported?workspace=1', '{"data":' . $record . '}'],
+            'name in query string' => ['tt_content/Unsupported?workspace=draft', '{"data":' . $record . '}'],
+            'ID in body' => ['tt_content/Unsupported', '{"workspace":1,"data":' . $record . '}'],
+            'name in data' => ['tt_content/Unsupported', '{"data":{"en":{"draft":' . $record . '}}}'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('unsupportedWorkspaceDataProvider')]
+    public function requestForUnsupportedWorkspaceIsRejected(string $url, string $body): void
+    {
+        $response = $this->sendRequest($url, $body);
+
+        self::assertSame(400, $response->getStatusCode(), (string)$response->getBody());
+
+        $count = $this
+            ->getConnectionPool()
+            ->getConnectionForTable('tt_content')
+            ->count('*', 'tt_content', ['header' => 'Test']);
+
+        self::assertSame(0, $count, 'No record is created');
     }
 
     #[Test]

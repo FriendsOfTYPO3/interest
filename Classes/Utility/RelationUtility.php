@@ -33,14 +33,46 @@ class RelationUtility
         $field = $pendingRelation['field'];
         $uid = (int)$pendingRelation['record_uid'];
 
-        $row = DatabaseUtility::getRecord($table, $uid);
+        $row = WorkspaceUtility::getRecord($table, $uid);
 
-        if ($row === null) {
+        // If there is no longer a draft, it has been discarded together with its relations.
+        if (
+            $row === null
+            || (isset($row['t3ver_wsid']) && (int)$row['t3ver_wsid'] !== (int)($pendingRelation['workspace'] ?? 0))
+        ) {
             return;
         }
 
         $fieldConfiguration = TcaUtility::getTcaFieldConfigurationAndRespectColumnsOverrides($table, $field, $row);
 
+        $relationHandler = self::getRelationHandlerForField($table, $uid, $field, $row, $fieldConfiguration);
+
+        $prependTableName = TcaUtility::hasRelationToMultipleTables($table, $field);
+
+        $relations = $relationHandler->getValueArray($prependTableName);
+
+        $relations[] = ($prependTableName ? $foreignTable . '_' : '') . $foreignUid;
+
+        $dataHandler->datamap[$table][$uid][$field] = implode(',', array_unique($relations));
+    }
+
+    /**
+     * Returns a RelationHandler with the existing relations in a field.
+     *
+     * @param string $table
+     * @param int $uid UID of the live record.
+     * @param string $field
+     * @param array $row The record. The draft, if there is one in the current workspace.
+     * @param array $fieldConfiguration
+     * @return RelationHandler
+     */
+    protected static function getRelationHandlerForField(
+        string $table,
+        int $uid,
+        string $field,
+        array $row,
+        array $fieldConfiguration
+    ): RelationHandler {
         $allowedTables = ($fieldConfiguration['type'] ?? '') === 'group'
             ? ($fieldConfiguration['allowed'] ?? '')
             : ($fieldConfiguration['foreign_table'] ?? '');
@@ -52,18 +84,13 @@ class RelationUtility
             (string)($row[$field] ?? ''),
             (string)$allowedTables,
             (string)($fieldConfiguration['MM'] ?? ''),
-            $uid,
+            // Drafts have their own MM relations, but other records relate to the live record.
+            ($fieldConfiguration['MM'] ?? '') === '' ? $uid : (int)$row['uid'],
             $table,
             $fieldConfiguration
         );
 
-        $prependTableName = TcaUtility::hasRelationToMultipleTables($table, $field);
-
-        $relations = $relationHandler->getValueArray($prependTableName);
-
-        $relations[] = ($prependTableName ? $foreignTable . '_' : '') . $foreignUid;
-
-        $dataHandler->datamap[$table][$uid][$field] = implode(',', array_unique($relations));
+        return $relationHandler;
     }
 
     /**
@@ -156,32 +183,60 @@ class RelationUtility
                         continue;
                     }
 
-                    $foreignUid = (int)$childRecord[$fieldConfiguration['foreign_field']];
-
-                    $relations = self::getRelationsFromFieldConfiguration(
+                    self::updateRelationCount(
                         $foreignTable,
-                        $foreignUid,
+                        (int)$childRecord[$fieldConfiguration['foreign_field']],
+                        $foreignFieldName,
+                        $localTable,
                         $fieldConfiguration
                     );
-
-                    $queryBuilder = DatabaseUtility::getQueryBuilderForTable($foreignTable);
-
-                    $queryBuilder
-                        ->update($foreignTable)
-                        ->set($foreignFieldName, count($relations[$localTable] ?? []))
-                        ->where(
-                            $queryBuilder->expr()->eq(
-                                'uid',
-                                $foreignUid
-                            )
-                        )
-                        ->executeStatement();
 
                     // The relations are the same for the other record types.
                     break;
                 }
             }
         }
+    }
+
+    /**
+     * Update the relation count in a single field of a parent record.
+     *
+     * @param string $parentTable
+     * @param int $parentUid
+     * @param string $parentField
+     * @param string $childTable
+     * @param array $fieldConfiguration TCA configuration of the field in the parent table.
+     */
+    protected static function updateRelationCount(
+        string $parentTable,
+        int $parentUid,
+        string $parentField,
+        string $childTable,
+        array $fieldConfiguration
+    ): void {
+        $workspaceId = WorkspaceUtility::getCurrentWorkspaceId();
+
+        $parentRecord = WorkspaceUtility::getRecord($parentTable, $parentUid);
+
+        // Don't change the live record from a workspace.
+        if ($parentRecord === null || (int)($parentRecord['t3ver_wsid'] ?? 0) !== $workspaceId) {
+            return;
+        }
+
+        $relations = self::getRelationsFromFieldConfiguration($parentTable, $parentUid, $fieldConfiguration);
+
+        $visibleRelations = array_filter(
+            $relations[$childTable] ?? [],
+            static fn($uid): bool => WorkspaceUtility::isVisible($childTable, (int)$uid, $workspaceId)
+        );
+
+        $queryBuilder = DatabaseUtility::getQueryBuilderForTable($parentTable);
+
+        $queryBuilder
+            ->update($parentTable)
+            ->set($parentField, count($visibleRelations))
+            ->where($queryBuilder->expr()->eq('uid', (int)$parentRecord['uid']))
+            ->executeStatement();
     }
 
     /**

@@ -42,7 +42,11 @@ abstract class AbstractConstructiveRecordOperation extends AbstractRecordOperati
         $this->contentObjectRenderer = $this->createContentObjectRenderer();
 
         try {
-            GeneralUtility::makeInstance(EventDispatcher::class)->dispatch(new RecordOperationSetupEvent($this));
+            $this->executeInWorkspace(
+                fn() => GeneralUtility::makeInstance(EventDispatcher::class)->dispatch(
+                    new RecordOperationSetupEvent($this)
+                )
+            );
         } catch (StopRecordOperationException $exception) {
             $this->operationStopped = true;
 

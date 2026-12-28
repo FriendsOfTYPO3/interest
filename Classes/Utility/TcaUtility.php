@@ -304,7 +304,7 @@ class TcaUtility
 
         if ($remoteId !== null && $mappingRepository->exists($remoteId)) {
             $row = array_merge(
-                DatabaseUtility::getRecord(
+                WorkspaceUtility::getRecord(
                     $table,
                     $mappingRepository->get($remoteId)
                 ),

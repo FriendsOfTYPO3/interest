@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Command;
 
-use Doctrine\DBAL\Result;
 use FriendsOfTYPO3\Interest\DataHandling\DataHandler;
-use FriendsOfTYPO3\Interest\Domain\Repository\Exception\InvalidQueryResultException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AccessRestrictedException;
+use FriendsOfTYPO3\Interest\DataHandling\PendingRelationResolver;
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
-use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -55,7 +55,6 @@ class PendingRelationsCommandController extends Command
      * @param InputInterface $input
      * @param OutputInterface $output
      * @return int
-     * @throws InvalidQueryResultException
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -78,29 +77,21 @@ class PendingRelationsCommandController extends Command
             return 0;
         }
 
-        $queryBuilder = $this->getQueryBuilder();
+        $resolvableRelations = $this->getResolvableRelations();
 
-        $counts['_total']['resolvable'] = (int)$queryBuilder
-            ->count('*')
-            ->from(PendingRelationsRepository::TABLE_NAME, 'p')
-            ->join(
-                'p',
-                RemoteIdMappingRepository::TABLE_NAME,
-                'm',
-                $queryBuilder->expr()->eq(
-                    'p.remote_id',
-                    $queryBuilder->quoteIdentifier('m.remote_id')
-                )
-            )
-            ->executeQuery()
-            ->fetchOne();
+        $counts['_total']['resolvable'] = count($resolvableRelations);
 
         $queryBuilder = $this->getQueryBuilder();
 
         $tables = $queryBuilder
             ->select('table')
-            ->from(PendingRelationsRepository::TABLE_NAME)->groupBy('table')->executeQuery()
-            ->fetchFirstColumn();
+            ->addSelectLiteral($queryBuilder->expr()->count('*', 'count'))
+            ->from(PendingRelationsRepository::TABLE_NAME)
+            ->groupBy('table')
+            ->executeQuery()
+            ->fetchAllKeyValue();
+
+        $resolvableTables = array_count_values(array_column($resolvableRelations, 'table'));
 
         $rows = [];
 
@@ -110,50 +101,11 @@ class PendingRelationsCommandController extends Command
             $this->formatRedIfNonzero($counts['_total']['resolvable']),
         ];
 
-        foreach ($tables as $table) {
-            $counts[$table] = [];
-
-            $queryBuilder = $this->getQueryBuilder();
-
-            $counts[$table]['count'] = (int)$queryBuilder
-                ->count('*')
-                ->from(PendingRelationsRepository::TABLE_NAME)
-                ->where(
-                    $queryBuilder->expr()->eq(
-                        'table',
-                        $queryBuilder->createNamedParameter($table)
-                    )
-                )
-                ->executeQuery()
-                ->fetchOne();
-
-            $queryBuilder = $this->getQueryBuilder();
-
-            $counts[$table]['resolvable'] = (int)$queryBuilder
-                ->count('*')
-                ->from(PendingRelationsRepository::TABLE_NAME, 'p')
-                ->join(
-                    'p',
-                    RemoteIdMappingRepository::TABLE_NAME,
-                    'm',
-                    $queryBuilder->expr()->eq(
-                        'p.remote_id',
-                        $queryBuilder->quoteIdentifier('m.remote_id')
-                    )
-                )
-                ->where(
-                    $queryBuilder->expr()->eq(
-                        'p.table',
-                        $queryBuilder->createNamedParameter($table)
-                    )
-                )
-                ->executeQuery()
-                ->fetchOne();
-
+        foreach ($tables as $table => $count) {
             $rows[] = [
                 $table,
-                $counts[$table]['count'],
-                $this->formatRedIfNonzero($counts[$table]['resolvable']),
+                (int)$count,
+                $this->formatRedIfNonzero($resolvableTables[$table] ?? 0),
             ];
         }
 
@@ -168,9 +120,57 @@ class PendingRelationsCommandController extends Command
             return 0;
         }
 
+        $progressBar = new ProgressBar($output);
+        $progressBar->setMaxSteps($counts['_total']['resolvable']);
+
+        /** @var PendingRelationResolver $pendingRelationResolver */
+        $pendingRelationResolver = GeneralUtility::makeInstance(PendingRelationResolver::class);
+
+        foreach ($resolvableRelations as $resolvableRelation) {
+            $output->writeln(
+                var_export(['resolvableRelation' => $resolvableRelation], true),
+                OutputInterface::VERBOSITY_VERY_VERBOSE
+            );
+
+            // Uses a new DataHandler each time. This can probably by optimized by running e.g. 50 changes at a time,
+            // but with thousands of changes we shouldn't run them all in one operation due to memory concerns.
+            try {
+                $errors = $pendingRelationResolver->resolve(
+                    $resolvableRelation,
+                    $resolvableRelation['_foreign_table'],
+                    (int)$resolvableRelation['_foreign_uid']
+                );
+            } catch (AccessRestrictedException $exception) {
+                $errors = [$exception->getMessage()];
+            }
+
+            if ($errors !== []) {
+                foreach ($errors as $error) {
+                    $output->writeln('<error>' . $error . '</error>');
+                }
+
+                return 1;
+            }
+
+            $progressBar->advance();
+        }
+
+        // @extensionScannerIgnoreLine
+        $progressBar->finish();
+
+        return 0;
+    }
+
+    /**
+     * Returns the pending relations to records that exist in the workspace of the relation.
+     *
+     * @return array
+     */
+    protected function getResolvableRelations(): array
+    {
         $queryBuilder = $this->getQueryBuilder();
 
-        $resolvableRelations = $queryBuilder
+        $relations = $queryBuilder
             ->select('p.*', 'm.table as _foreign_table', 'm.uid_local as _foreign_uid')
             ->from(PendingRelationsRepository::TABLE_NAME, 'p')
             ->join(
@@ -182,75 +182,19 @@ class PendingRelationsCommandController extends Command
                     $queryBuilder->quoteIdentifier('m.remote_id')
                 )
             )
-            ->executeQuery();
+            ->executeQuery()
+            ->fetchAllAssociative();
 
-        if (!($resolvableRelations instanceof Result)) {
-            throw new InvalidQueryResultException(
-                'Query result was not an instance of ' . Result::class,
-                1648879655137
-            );
-        }
-
-        $progressBar = new ProgressBar($output);
-        $progressBar->setMaxSteps($counts['_total']['resolvable']);
-
-        /** @var PendingRelationsRepository $pendingRelationsRepository */
-        $pendingRelationsRepository = GeneralUtility::makeInstance(PendingRelationsRepository::class);
-
-        while (true) {
-            $resolvableRelation = $resolvableRelations->fetchAssociative();
-
-            if (!$resolvableRelation) {
-                break;
-            }
-
-            // Recreate DataHandler each time. This can probably by optimized by running e.g. 50 changes at a time,
-            // but with thousands of changes we shouldn't run them all in one operation due to memory concerns.
-            /** @var DataHandler $dataHandler */
-            $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-
-            $dataHandler->start([], []);
-
-            RelationUtility::addResolvedPendingRelationToDataHandler(
-                $dataHandler,
-                $resolvableRelation,
-                $resolvableRelation['_foreign_table'],
-                $resolvableRelation['_foreign_uid']
-            );
-
-            $output->writeln(
-                var_export([
-                    'resolvableRelation' => $resolvableRelation,
-                    'datamap' => $dataHandler->datamap,
-                ], true),
-                OutputInterface::VERBOSITY_VERY_VERBOSE
-            );
-
-            $dataHandler->process_datamap();
-
-            if (count($dataHandler->errorLog) > 0) {
-                foreach ($dataHandler->errorLog as $error) {
-                    $output->writeln('<error>' . $error . '</error>');
-                }
-
-                return 1;
-            }
-
-            // Remove only the resolved relation. Other relations from the same field may still be pending.
-            $pendingRelationsRepository->removeSingle(
-                $resolvableRelation['table'],
-                $resolvableRelation['field'],
-                (int)$resolvableRelation['record_uid'],
-                $resolvableRelation['remote_id']
-            );
-
-            $progressBar->advance();
-        }
-
-        // @extensionScannerIgnoreLine
-        $progressBar->finish();
-
-        return 0;
+        return array_values(
+            array_filter(
+                $relations,
+                static fn(array $relation): bool => WorkspaceUtility::isVisible(
+                    $relation['_foreign_table'],
+                    (int)$relation['_foreign_uid'],
+                    (int)$relation['workspace']
+                )
+            )
+        );
     }
 
     /**

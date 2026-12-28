@@ -8,14 +8,17 @@ use FriendsOfTYPO3\Interest\Configuration\ConfigurationProvider;
 use FriendsOfTYPO3\Interest\DataHandling\DataHandler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\DataHandlerSuccessMessage;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AccessRestrictedException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\DataHandlerErrorException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IncompleteOperationException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Message\MessageInterface;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Message\ReplacesPreviousMessageInterface;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Message\RequiredMessageInterface;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Workspace\WorkspaceSwitcher;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -128,7 +131,11 @@ abstract class AbstractRecordOperation
             return;
         }
 
-        GeneralUtility::makeInstance(EventDispatcher::class)->dispatch(new RecordOperationInvocationEvent($this));
+        $this->executeInWorkspace(
+            fn() => GeneralUtility::makeInstance(EventDispatcher::class)->dispatch(
+                new RecordOperationInvocationEvent($this)
+            )
+        );
 
         if ($this->isSuccessful() === false) {
             throw new DataHandlerErrorException(
@@ -147,6 +154,18 @@ abstract class AbstractRecordOperation
                 );
             }
         }
+    }
+
+    /**
+     * Executes $callback in the workspace of the record.
+     *
+     * @param callable $callback
+     * @throws AccessRestrictedException if the backend user doesn't have access to the workspace.
+     * @throws InvalidArgumentException if the workspace doesn't exist.
+     */
+    protected function executeInWorkspace(callable $callback): void
+    {
+        WorkspaceSwitcher::executeInWorkspace($this->getWorkspaceId(), $callback);
     }
 
     /**
@@ -201,6 +220,17 @@ abstract class AbstractRecordOperation
     public function getRemoteId(): string
     {
         return $this->recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects();
+    }
+
+    /**
+     * Returns the ID of the workspace the operation is executed in. Zero is the live workspace.
+     *
+     * @return int
+     * @throws InvalidArgumentException if the workspace doesn't exist.
+     */
+    public function getWorkspaceId(): int
+    {
+        return $this->recordRepresentation->getRecordInstanceIdentifier()->getWorkspaceId();
     }
 
     /**

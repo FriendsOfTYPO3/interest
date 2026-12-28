@@ -32,12 +32,20 @@ class AddResolvedPendingRelationsToDataHandler implements RecordOperationEventHa
 
         $repository = GeneralUtility::makeInstance(PendingRelationsRepository::class);
 
+        // The UID might have been set already, e.g. for a file.
+        $uid = $event->getRecordOperation()->getUid();
+
         foreach ($repository->get($event->getRecordOperation()->getRemoteId()) as $pendingRelation) {
+            // Other workspaces need another DataHandler operation. See RemovePendingRelationsForCreatedRecord.
+            if ((int)$pendingRelation['workspace'] !== $event->getRecordOperation()->getWorkspaceId()) {
+                continue;
+            }
+
             RelationUtility::addResolvedPendingRelationToDataHandler(
                 $event->getRecordOperation()->getDataHandler(),
                 $pendingRelation,
                 $event->getRecordOperation()->getTable(),
-                $event->getRecordOperation()->getUidPlaceholder()
+                $uid > 0 ? $uid : $event->getRecordOperation()->getUidPlaceholder()
             );
         }
     }
