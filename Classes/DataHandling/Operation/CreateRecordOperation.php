@@ -7,6 +7,7 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -18,9 +19,27 @@ class CreateRecordOperation extends AbstractConstructiveRecordOperation
         RecordRepresentation $recordRepresentation,
         ?array $metaData = []
     ) {
-        $remoteId = $recordRepresentation->getRecordInstanceIdentifier()->getRemoteIdWithAspects();
+        $identifier = $recordRepresentation->getRecordInstanceIdentifier();
+        $remoteId = $identifier->getRemoteIdWithAspects();
 
-        if (GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->exists($remoteId)) {
+        $mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
+
+        // A record deleted in the workspace can be created again. See RestoreRecordDeletedInWorkspace.
+        if (
+            $mappingRepository->exists($remoteId)
+            && !WorkspaceUtility::isDeleted(
+                $identifier->getTable(),
+                $mappingRepository->get($remoteId),
+                $identifier->getWorkspaceId()
+            )
+        ) {
+            if (!$mappingRepository->exists($remoteId, $identifier->getWorkspaceId())) {
+                throw new IdentityConflictException(
+                    'The remote ID "' . $remoteId . '" already exists, but only as a draft in another workspace.',
+                    1798387207
+                );
+            }
+
             throw new IdentityConflictException(
                 'The remote ID "' . $remoteId . '" already exists.',
                 1635780292790

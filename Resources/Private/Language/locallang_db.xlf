@@ -21,6 +21,12 @@
 			<trans-unit id="tx_interest_remote_id_mapping.manual.description">
 				<source>If enabled, this mapping is manually created and maintained through the TYPO3 backend.</source>
 			</trans-unit>
+			<trans-unit id="sys_workspace.tx_interest_identifier">
+				<source>API identifier</source>
+			</trans-unit>
+			<trans-unit id="sys_workspace.tx_interest_identifier.description">
+				<source>A name for this workspace in requests from external sources, e.g. "spring-campaign". Can't be "live" or consist of digits only.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

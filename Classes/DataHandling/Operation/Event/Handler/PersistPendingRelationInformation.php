@@ -33,7 +33,8 @@ class PersistPendingRelationInformation implements RecordOperationEventHandlerIn
                     $message->getTable(),
                     $message->getField(),
                     $event->getRecordOperation()->getUid(),
-                    $message->getRemoteIds()
+                    $message->getRemoteIds(),
+                    $event->getRecordOperation()->getWorkspaceId()
                 );
             }
         } while ($message !== null);

@@ -126,6 +126,13 @@ services:
         event: FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent
         after: convertRelationFieldArraysToCsv
 
+  FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\RestoreRecordDeletedInWorkspace:
+    tags:
+      - name: event.listener
+        identifier: restoreRecordDeletedInWorkspace
+        event: FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent
+        before: registerValuesOfRelationFields
+
   FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\RegisterValuesOfRelationFields:
     tags:
       - name: event.listener
@@ -222,6 +229,12 @@ services:
       - name: event.listener
         identifier: deleteRemoteIdForDeletedFile
         event: TYPO3\CMS\Core\Resource\Event\AfterFileDeletedEvent
+
+  FriendsOfTYPO3\Interest\EventHandler\UpdateMappingOfPublishedRecord:
+    tags:
+      - name: event.listener
+        identifier: updateMappingOfPublishedRecord
+        event: TYPO3\CMS\Workspaces\Event\AfterRecordPublishedEvent
 
   FriendsOfTYPO3\Interest\Command\CreateCommandController:
     tags:

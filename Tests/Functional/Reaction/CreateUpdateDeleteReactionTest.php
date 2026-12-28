@@ -70,6 +70,16 @@ class CreateUpdateDeleteReactionTest extends FunctionalTestCase
                 ['method' => 'POST', 'table' => 'pages', 'remoteId' => 'RootPage', 'data' => ['title' => 'Root']],
                 409,
             ],
+            'create record in unsupported workspace' => [
+                [
+                    'method' => 'POST',
+                    'table' => 'pages',
+                    'remoteId' => 'WorkspacePage',
+                    'workspace' => 'draft',
+                    'data' => ['pid' => 'RootPage', 'title' => 'Draft'],
+                ],
+                400,
+            ],
             'update missing record' => [
                 ['method' => 'PUT', 'table' => 'pages', 'remoteId' => 'MissingPage', 'data' => ['title' => 'Missing']],
                 404,

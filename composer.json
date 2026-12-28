@@ -56,7 +56,8 @@
 		"typo3-ter/interest": "self.version"
 	},
 	"suggest": {
-		"typo3/cms-reactions": "To use TYPO3 reactions as entry point and for authentication."
+		"typo3/cms-reactions": "To use TYPO3 reactions as entry point and for authentication.",
+		"typo3/cms-workspaces": "To create, update, and delete records in workspaces."
 	},
 	"prefer-stable": true,
 	"autoload": {

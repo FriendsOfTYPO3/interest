@@ -52,6 +52,22 @@ REST
 Behavior
 --------
 
+.. confval:: Default Workspace
+
+   :Required: false
+   :Type: string
+   :Default: live
+   :Key: `defaultWorkspace`
+   :Environment variable: `APP_INTEREST_DEFAULT_WORKSPACE`
+
+   The :ref:`workspace <implementing-workspaces>` to use if a request doesn't
+   include one: `live`, a workspace ID, or a workspace's API identifier.
+
+   You can override this for a backend user or group with the UserTS property
+   `tx_interest.defaultWorkspace`. This is necessary for users who don't have
+   access to the live workspace, but to multiple other workspaces, unless every
+   request includes a workspace.
+
 .. confval:: Handle Empty Files
 
    :Required: true
