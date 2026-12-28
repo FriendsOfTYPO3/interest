@@ -7,22 +7,27 @@ namespace FriendsOfTYPO3\Interest\Tests\Unit\DataHandling\Operation\Event\Handle
 use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\ResolveStoragePid;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
+use FriendsOfTYPO3\Interest\Tests\Unit\TcaSchemaTrait;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class ResolveStoragePidTest extends UnitTestCase
 {
+    use TcaSchemaTrait;
+
     #[Test]
     public function resolveStoragePidReturnsZeroIfRootLevelIsOne(): void
     {
         $tableName = 'testtable';
 
-        $GLOBALS['TCA'][$tableName] = [
-            'ctrl' => [
-                'rootLevel' => 1,
+        $this->setUpTcaSchema([
+            $tableName => [
+                'ctrl' => [
+                    'rootLevel' => 1,
+                ],
+                'columns' => [],
             ],
-            'columns' => [],
-        ];
+        ]);
 
         $mockCreateRecordOperation = $this->createMock(CreateRecordOperation::class);
 

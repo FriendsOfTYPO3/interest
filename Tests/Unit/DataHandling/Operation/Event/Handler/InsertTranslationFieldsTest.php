@@ -10,6 +10,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\InsertTranslati
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Tests\Unit\TcaSchemaTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -18,6 +19,8 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class InsertTranslationFieldsTest extends UnitTestCase
 {
+    use TcaSchemaTrait;
+
     protected bool $resetSingletonInstances = true;
 
     protected array $classNames = [
@@ -127,10 +130,18 @@ class InsertTranslationFieldsTest extends UnitTestCase
     #[Test]
     #[DataProvider('provideDataForInsertsCorrectTranslationFields')]
     public function insertsCorrectTranslationFields(
-        callable $configureTca,
+        array $ctrl,
         array $setDataFieldForDataHandlerExpects
     ): void {
-        $configureTca();
+        $this->setUpTcaSchema([
+            'tablename' => [
+                'ctrl' => $ctrl,
+                'columns' => array_replace(
+                    array_fill_keys($ctrl, ['config' => ['type' => 'passthrough']]),
+                    [$ctrl['languageField'] => ['config' => ['type' => 'language']]]
+                ),
+            ],
+        ]);
 
         $mockLanguage = $this->createMock(SiteLanguage::class);
 
@@ -187,40 +198,26 @@ class InsertTranslationFieldsTest extends UnitTestCase
     public static function provideDataForInsertsCorrectTranslationFields(): array
     {
         return [
-            [
-                function () {
-                    $GLOBALS['TCA']['tablename']['ctrl'] = [
-                        'languageField' => 'languageField1',
-                    ];
-                },
+            'without translation source' => [
+                [
+                    'languageField' => 'languageField1',
+                    'transOrigPointerField' => 'transOrigPointerField1',
+                ],
                 [
                     ['languageField1', 12],
+                    ['transOrigPointerField1', 'baseLanguageRemoteId'],
                 ],
             ],
-            [
-                function () {
-                    $GLOBALS['TCA']['tablename']['ctrl'] = [
-                        'languageField' => 'languageField2',
-                        'transOrigPointerField' => 'transOrigPointerField2',
-                    ];
-                },
+            'with translation source' => [
+                [
+                    'languageField' => 'languageField2',
+                    'transOrigPointerField' => 'transOrigPointerField2',
+                    'translationSource' => 'translationSource2',
+                ],
                 [
                     ['languageField2', 12],
                     ['transOrigPointerField2', 'baseLanguageRemoteId'],
-                ],
-            ],
-            [
-                function () {
-                    $GLOBALS['TCA']['tablename']['ctrl'] = [
-                        'languageField' => 'languageField3',
-                        'transOrigPointerField' => 'transOrigPointerField3',
-                        'translationSource' => 'translationSource3',
-                    ];
-                },
-                [
-                    ['languageField3', 12],
-                    ['transOrigPointerField3', 'baseLanguageRemoteId'],
-                    ['translationSource3', 'baseLanguageRemoteId'],
+                    ['translationSource2', 'baseLanguageRemoteId'],
                 ],
             ],
         ];

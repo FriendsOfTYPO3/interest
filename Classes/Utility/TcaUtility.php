@@ -7,6 +7,11 @@ namespace FriendsOfTYPO3\Interest\Utility;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Schema\Capability\LanguageAwareSchemaCapability;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
+use TYPO3\CMS\Core\Schema\TcaSchema;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -43,7 +48,7 @@ class TcaUtility
      */
     public static function getLanguageField(string $tableName): ?string
     {
-        return $GLOBALS['TCA'][$tableName]['ctrl']['languageField'] ?? null;
+        return self::getLanguageCapability($tableName)?->getLanguageField()->getName();
     }
 
     /**
@@ -55,7 +60,7 @@ class TcaUtility
      */
     public static function getTransOrigPointerField(string $tableName): ?string
     {
-        return $GLOBALS['TCA'][$tableName]['ctrl']['transOrigPointerField'] ?? null;
+        return self::getLanguageCapability($tableName)?->getTranslationOriginPointerField()->getName();
     }
 
     /**
@@ -67,7 +72,7 @@ class TcaUtility
      */
     public static function getTranslationSourceField(string $tableName): ?string
     {
-        return $GLOBALS['TCA'][$tableName]['ctrl']['translationSource'] ?? null;
+        return self::getLanguageCapability($tableName)?->getTranslationSourceField()?->getName();
     }
 
     /**
@@ -90,25 +95,40 @@ class TcaUtility
             return self::getFakePidTcaConfiguration();
         }
 
-        $tcaFieldConf = $GLOBALS['TCA'][$table]['columns'][$field]['config'];
+        $schema = self::getSchema($table);
 
-        $recordType = self::getTcaFieldType($table, $row, $remoteId);
-
-        $columnOverrideConfigForField
-            = $GLOBALS['TCA'][$table]['types'][$recordType]['columnsOverrides'][$field]['config'] ?? null;
-
-        if ($columnOverrideConfigForField !== null) {
-            ArrayUtility::mergeRecursiveWithOverrule($tcaFieldConf, $columnOverrideConfigForField);
-        }
-
-        if ($tcaFieldConf === null) {
+        if ($schema?->hasField($field) !== true) {
             throw new \UnexpectedValueException(
                 'No configuration for the field "' . $table . '.' . $field . '".',
                 1634895616563
             );
         }
 
-        return $tcaFieldConf;
+        return self::getFieldConfiguration($schema, $field, self::getTcaFieldType($table, $row, $remoteId));
+    }
+
+    /**
+     * Returns the configuration of a field, including the overrides for a record type.
+     *
+     * The field in the sub-schema can't be used, as a sub-schema only contains the fields shown in the form for the
+     * record type.
+     *
+     * @param TcaSchema $schema
+     * @param string $field
+     * @param string $recordType
+     * @return array
+     */
+    protected static function getFieldConfiguration(TcaSchema $schema, string $field, string $recordType): array
+    {
+        $configuration = $schema->getField($field)->getConfiguration();
+
+        $typeSchema = $schema->hasSubSchema($recordType) ? $schema->getSubSchema($recordType) : $schema;
+
+        $overrides = $typeSchema->getRawConfiguration()['columnsOverrides'][$field]['config'] ?? [];
+
+        ArrayUtility::mergeRecursiveWithOverrule($configuration, $overrides);
+
+        return $configuration;
     }
 
     /**
@@ -155,7 +175,7 @@ class TcaUtility
      */
     public static function getTypeFieldForTable(string $table): ?string
     {
-        return $GLOBALS['TCA'][$table]['ctrl']['type'] ?? null;
+        return self::getSchema($table)?->getRawConfiguration()['type'] ?? null;
     }
 
     /**
@@ -165,28 +185,50 @@ class TcaUtility
     {
         self::$inlineRelationsToTablesCache = [];
 
-        foreach ($GLOBALS['TCA'] as $table => $tableConfig) {
-            $recordTypeKeys = array_keys($tableConfig['types']);
+        $schemaFactory = GeneralUtility::makeInstance(TcaSchemaFactory::class);
 
-            foreach (array_keys($tableConfig['columns']) as $fieldName) {
-                $typeFieldName = static::getTypeFieldForTable($table);
+        foreach ($schemaFactory->all() as $table => $schema) {
+            $recordTypes = $schema->supportsSubSchema()
+                ? array_keys(iterator_to_array($schema->getSubSchemata()))
+                : ['0'];
 
-                foreach ($recordTypeKeys as $recordTypeKey) {
-                    $row = $typeFieldName === null ? [] : [$typeFieldName => $recordTypeKey];
+            foreach ($schema->getFields()->getNames() as $fieldName) {
+                foreach ($recordTypes as $recordType) {
+                    $fieldConfiguration = self::getFieldConfiguration($schema, $fieldName, (string)$recordType);
 
-                    $fieldConfig = static::getTcaFieldConfigurationAndRespectColumnsOverrides(
-                        $table,
-                        $fieldName,
-                        $row
-                    );
-
-                    if (in_array($fieldConfig['type'], ['inline', 'file'], true)) {
-                        self::$inlineRelationsToTablesCache[$fieldConfig['foreign_table']][$table][$fieldName][]
-                            = $recordTypeKey;
+                    if (in_array($fieldConfiguration['type'], ['inline', 'file'], true)) {
+                        self::$inlineRelationsToTablesCache[$fieldConfiguration['foreign_table']][$table][$fieldName][]
+                            = $recordType;
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Returns the schema of a table or null if it doesn't exist in TCA.
+     *
+     * @param string $table
+     * @return TcaSchema|null
+     */
+    public static function getSchema(string $table): ?TcaSchema
+    {
+        $schemaFactory = GeneralUtility::makeInstance(TcaSchemaFactory::class);
+
+        return $schemaFactory->has($table) ? $schemaFactory->get($table) : null;
+    }
+
+    /**
+     * Returns the language fields of a table or null if it isn't localizable.
+     *
+     * @param string $table
+     * @return LanguageAwareSchemaCapability|null
+     */
+    protected static function getLanguageCapability(string $table): ?LanguageAwareSchemaCapability
+    {
+        $schema = self::getSchema($table);
+
+        return $schema?->isLanguageAware() === true ? $schema->getCapability(TcaSchemaCapability::Language) : null;
     }
 
     /**
@@ -271,21 +313,15 @@ class TcaUtility
             return false;
         }
 
-        $tcaConfiguration = $GLOBALS['TCA'][$table]['columns'][$field]['config'];
+        $schema = self::getSchema($table);
 
-        $prefixWithTable = false;
-
-        if (
-            $tcaConfiguration['type'] === 'group'
-            && (
-                $tcaConfiguration['allowed'] === '*'
-                || str_contains((string)$tcaConfiguration['allowed'], ',')
-            )
-        ) {
-            $prefixWithTable = true;
+        if ($schema?->hasField($field) !== true || !$schema->getField($field)->isType(TableColumnType::GROUP)) {
+            return false;
         }
 
-        return $prefixWithTable;
+        $allowedTables = (string)($schema->getField($field)->getConfiguration()['allowed'] ?? '');
+
+        return $allowedTables === '*' || str_contains($allowedTables, ',');
     }
 
     /**

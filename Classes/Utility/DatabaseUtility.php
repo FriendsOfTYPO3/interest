@@ -16,7 +16,7 @@ class DatabaseUtility
     /**
      * Optimized version of BackendUtility::getRecord
      *
-     * @param string $table Table name present in $GLOBALS['TCA']
+     * @param string $table Table name present in TCA
      * @param int $uid UID of record
      * @param array $fields List of fields to select
      * @return array|null Returns the row if found, otherwise NULL
@@ -25,7 +25,7 @@ class DatabaseUtility
     public static function getRecord(string $table, int $uid, array $fields = ['*'])
     {
         // Ensure we have a valid uid (not 0 and not NEWxxxx) and a valid TCA
-        if (($GLOBALS['TCA'][$table] ?? []) !== []) {
+        if (TcaUtility::getSchema($table) !== null) {
             $queryBuilder = self::getQueryBuilderForTable($table);
 
             // do not use enabled fields here

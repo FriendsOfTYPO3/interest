@@ -11,12 +11,15 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\Pending
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\Tests\Unit\TcaSchemaTrait;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class MapUidsAndExtractPendingRelationsTest extends UnitTestCase
 {
+    use TcaSchemaTrait;
+
     protected bool $resetSingletonInstances = true;
 
     #[Test]
@@ -69,19 +72,24 @@ class MapUidsAndExtractPendingRelationsTest extends UnitTestCase
 
         $table = 'tablename';
 
-        $GLOBALS['TCA'][$table]['columns'] = [
-            'relationField1' => [
-                'config' => [
-                    'type' => 'notGroup',
+        $this->setUpTcaSchema([
+            $table => [
+                'columns' => [
+                    'relationField1' => [
+                        'config' => [
+                            'type' => 'select',
+                            'foreign_table' => $table,
+                        ],
+                    ],
+                    'relationField2' => [
+                        'config' => [
+                            'type' => 'group',
+                            'allowed' => '*',
+                        ],
+                    ],
                 ],
             ],
-            'relationField2' => [
-                'config' => [
-                    'type' => 'group',
-                    'allowed' => '*',
-                ],
-            ],
-        ];
+        ]);
 
         $mappingRepository = $this->createMock(RemoteIdMappingRepository::class);
 

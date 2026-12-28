@@ -63,12 +63,10 @@ class RelationSortingAsMetaData implements RecordOperationEventHandlerInterface
     {
         $recordOperation = $this->getEvent()->getRecordOperation();
 
-        if (!isset($GLOBALS['TCA'][$recordOperation->getTable()]['columns'])) {
-            return [];
-        }
+        $schema = TcaUtility::getSchema($recordOperation->getTable());
 
         $fieldConfigurations = [];
-        foreach (array_keys($GLOBALS['TCA'][$recordOperation->getTable()]['columns']) as $fieldName) {
+        foreach ($schema?->getFields()->getNames() ?? [] as $fieldName) {
             $fieldConfiguration = $this->getTcaFieldConfigurationAndRespectColumnsOverrides(
                 $recordOperation,
                 $fieldName

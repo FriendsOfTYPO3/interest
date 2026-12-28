@@ -7,6 +7,7 @@ namespace FriendsOfTYPO3\Interest\Workspace;
 use FriendsOfTYPO3\Interest\Configuration\ConfigurationProvider;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Utility\DatabaseUtility;
+use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
@@ -47,7 +48,7 @@ class WorkspaceResolver
             return 0;
         }
 
-        if (!isset($GLOBALS['TCA'][self::TABLE_NAME])) {
+        if (TcaUtility::getSchema(self::TABLE_NAME) === null) {
             throw new InvalidArgumentException(
                 'The workspace "' . $workspace . '" can\'t be used. The extension "workspaces" is not installed.',
                 1798387202
@@ -88,7 +89,7 @@ class WorkspaceResolver
         $backendUser = $GLOBALS['BE_USER'] ?? null;
 
         if (
-            !isset($GLOBALS['TCA'][self::TABLE_NAME])
+            TcaUtility::getSchema(self::TABLE_NAME) === null
             || !$backendUser instanceof BackendUserAuthentication
             || $backendUser->checkWorkspace(0) !== false
         ) {

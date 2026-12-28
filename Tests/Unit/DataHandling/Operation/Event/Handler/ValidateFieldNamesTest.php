@@ -10,11 +10,23 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\ValidateFieldNa
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
+use FriendsOfTYPO3\Interest\Tests\Unit\TcaSchemaTrait;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class ValidateFieldNamesTest extends UnitTestCase
 {
+    use TcaSchemaTrait;
+
+    private const TCA = [
+        'tablename' => [
+            'columns' => [
+                'definedField1' => ['config' => ['type' => 'input']],
+                'definedField2' => ['config' => ['type' => 'input']],
+            ],
+        ],
+    ];
+
     #[Test]
     public function willExitEarlyOnDeleteOperation(): void
     {
@@ -32,10 +44,7 @@ class ValidateFieldNamesTest extends UnitTestCase
     #[Test]
     public function willThrowExceptionIfFieldDoesNotExistInTca(): void
     {
-        $GLOBALS['TCA']['tablename']['columns'] = [
-            'definedField1' => [],
-            'definedField2' => [],
-        ];
+        $this->setUpTcaSchema(self::TCA);
 
         foreach ([UpdateRecordOperation::class, CreateRecordOperation::class] as $operationClass) {
             $mockOperation = $this->createMock($operationClass);
@@ -67,10 +76,7 @@ class ValidateFieldNamesTest extends UnitTestCase
     #[Test]
     public function willNotThrowExceptionIfAllFieldsExistInTca(): void
     {
-        $GLOBALS['TCA']['tablename']['columns'] = [
-            'definedField1' => [],
-            'definedField2' => [],
-        ];
+        $this->setUpTcaSchema(self::TCA);
 
         foreach ([UpdateRecordOperation::class, CreateRecordOperation::class] as $operationClass) {
             $mockOperation = $this->createMock($operationClass);

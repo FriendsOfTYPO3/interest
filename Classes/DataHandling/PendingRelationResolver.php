@@ -7,10 +7,9 @@ namespace FriendsOfTYPO3\Interest\DataHandling;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AccessRestrictedException;
 use FriendsOfTYPO3\Interest\Domain\Repository\PendingRelationsRepository;
 use FriendsOfTYPO3\Interest\Utility\RelationUtility;
+use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use FriendsOfTYPO3\Interest\Utility\WorkspaceUtility;
 use FriendsOfTYPO3\Interest\Workspace\WorkspaceSwitcher;
-use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
-use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -72,11 +71,8 @@ class PendingRelationResolver
      */
     protected function isDraftDiscarded(array $pendingRelation): bool
     {
-        $schemaFactory = GeneralUtility::makeInstance(TcaSchemaFactory::class);
-
         return (int)$pendingRelation['workspace'] !== 0
-            && $schemaFactory->has($pendingRelation['table'])
-            && $schemaFactory->get($pendingRelation['table'])->hasCapability(TcaSchemaCapability::Workspace)
+            && TcaUtility::getSchema($pendingRelation['table'])?->isWorkspaceAware() === true
             && WorkspaceUtility::getDraft(
                 $pendingRelation['table'],
                 (int)$pendingRelation['record_uid'],
