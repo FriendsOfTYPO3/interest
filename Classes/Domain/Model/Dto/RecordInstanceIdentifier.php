@@ -6,7 +6,6 @@ namespace FriendsOfTYPO3\Interest\Domain\Model\Dto;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\ConflictException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException as OpInvalidArgumentException;
-use FriendsOfTYPO3\Interest\Domain\Model\Dto\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Utility\TcaUtility;
 use FriendsOfTYPO3\Interest\Workspace\WorkspaceResolver;
@@ -192,7 +191,7 @@ class RecordInstanceIdentifier implements \Stringable
      * Resolves a site language. If no language is defined, the sites's default language will be returned. If the
      * storagePid has no site, null will be returned.
      *
-     * @throws InvalidArgumentException
+     * @throws OpInvalidArgumentException
      */
     protected function resolveLanguage(?string $language): ?SiteLanguage
     {
@@ -239,7 +238,7 @@ class RecordInstanceIdentifier implements \Stringable
             }
         }
 
-        throw new InvalidArgumentException(
+        throw new OpInvalidArgumentException(
             'The language "' . $language . '" is not defined in this TYPO3 instance.',
             7236301623
         );

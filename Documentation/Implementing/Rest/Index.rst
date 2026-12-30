@@ -272,10 +272,11 @@ HTTP Status Codes
    One or more operations in a batch request failed. See
    :ref:`implementing-rest-responses-batch`.
 **400**
-   The request contained no data or invalid data, or TYPO3 couldn't save the
-   record.
+   The request contained no data or invalid data, e.g. because the body isn't
+   valid JSON or the language doesn't exist, or TYPO3 couldn't save the record.
 **401**
-   Authentication failed, or the bearer token is invalid or has expired.
+   Authentication failed, or the bearer token is missing, invalid, or has
+   expired.
 **404**
    The remote ID doesn't exist, e.g. when updating or deleting a record.
 **405**
@@ -284,9 +285,9 @@ HTTP Status Codes
    There was a conflict, e.g. because the remote ID already exists when creating
    a record, or because the data contains a field that doesn't exist.
 **500**
-   An unexpected error occurred, e.g. because the request body isn't valid JSON.
-   If TYPO3 is running in Development context, the property `trace` contains the
-   stack trace.
+   An unexpected error occurred. The details are written to the TYPO3 log. If
+   TYPO3 is running in Development context, `message` contains the error and
+   `trace` the stack trace.
 
 .. _implementing-rest-responses-batch:
 

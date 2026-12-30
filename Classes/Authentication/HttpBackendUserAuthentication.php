@@ -65,9 +65,7 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
      */
     public function getLoginFormData(ServerRequestInterface $request)
     {
-        $authorizationHeader = $this->resolveAuthorizationHeader($request);
-
-        [$scheme, $authorizationData] = GeneralUtility::trimExplode(' ', $authorizationHeader, true);
+        [$scheme, $authorizationData] = $this->resolveAuthorization($request);
 
         if ($scheme === null) {
             throw new UnauthorizedAccessException(
@@ -80,7 +78,14 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
             return $this->processLoginData([], $request);
         }
 
-        $authorizationData = base64_decode($authorizationData, true);
+        $authorizationData = base64_decode($authorizationData ?? '', true);
+
+        if ($authorizationData === false) {
+            throw new UnauthorizedAccessException(
+                'Authorization data couldn\'t be decoded. It must be Base64-encoded.',
+                $request
+            );
+        }
 
         if (!str_contains($authorizationData, ':')) {
             throw new InvalidArgumentException(
@@ -89,7 +94,8 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
             );
         }
 
-        [$username, $password] = explode(':', $authorizationData);
+        // Only the first colon is a separator. The password can contain colons.
+        [$username, $password] = explode(':', $authorizationData, 2);
 
         $loginData = [
             'status' => LoginType::LOGIN->value,
@@ -108,12 +114,17 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
      */
     protected function authenticateBearerToken(ServerRequestInterface $request): void
     {
-        $authorizationHeader = $this->resolveAuthorizationHeader($request);
+        [$scheme, $token] = $this->resolveAuthorization($request);
 
-        [$scheme, $token] = GeneralUtility::trimExplode(' ', $authorizationHeader, true);
-
-        if ($scheme === null || !is_string($scheme) || strtolower($scheme) !== 'bearer') {
+        if ($scheme === null || strtolower($scheme) !== 'bearer') {
             return;
+        }
+
+        if ($token === null) {
+            throw new UnauthorizedAccessException(
+                'No bearer token provided.',
+                $request
+            );
         }
 
         $backendUserId = GeneralUtility::makeInstance(TokenRepository::class)
@@ -141,6 +152,20 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
         $configuration['BE_fetchUserIfNoSession'] = true;
 
         return $configuration;
+    }
+
+    /**
+     * Returns the scheme and credentials in the authorization header, or null if they're missing.
+     *
+     * @param ServerRequestInterface $request
+     * @return array{0: string|null, 1: string|null}
+     * @throws UnauthorizedAccessException if there is no authorization header.
+     */
+    private function resolveAuthorization(ServerRequestInterface $request): array
+    {
+        $parts = GeneralUtility::trimExplode(' ', $this->resolveAuthorizationHeader($request), true);
+
+        return [$parts[0] ?? null, $parts[1] ?? null];
     }
 
     /**
