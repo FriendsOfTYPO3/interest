@@ -390,3 +390,13 @@ Optional HTTP Headers
    Disable updating the reference index during the request. This has a positive
    performance impact. You can (and should) reindex the reference index manually
    afterwards.
+
+.. _implementing-rest-openapi:
+
+OpenAPI Description
+===================
+
+.. versionadded:: 4.4
+
+The REST API can describe itself in the OpenAPI format, including the tables and
+fields in your TYPO3 installation. See :ref:`implementing-openapi`.

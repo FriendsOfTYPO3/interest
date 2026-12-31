@@ -127,6 +127,15 @@ but can be used to make conditional decisions, such as deciding which PID a
 record should go into depending on some otherwise unused value in the source
 data.
 
+.. _what-it-does-openapi:
+
+An API that describes itself
+----------------------------
+
+The REST API can :ref:`describe itself using OpenAPI <implementing-openapi>`,
+with the tables and fields in your TYPO3 installation. Import the description
+into tools like Postman and Swagger UI, or use it to generate a client.
+
 .. _what-it-does-optimizations:
 
 Optimizations
