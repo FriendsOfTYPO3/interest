@@ -15,9 +15,6 @@ class CreateRequestHandler extends AbstractRecordRequestHandler
     protected function handleSingleOperation(
         RecordRepresentation $recordRepresentation
     ): void {
-        (new CreateRecordOperation(
-            $recordRepresentation,
-            $this->metaData
-        ))();
+        $this->execute(new CreateRecordOperation($recordRepresentation, $this->metaData));
     }
 }

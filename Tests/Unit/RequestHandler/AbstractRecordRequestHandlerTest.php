@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Unit\RequestHandler;
 
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\OperationResult;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\RequestHandler\AbstractRecordRequestHandler;
@@ -32,7 +34,7 @@ class AbstractRecordRequestHandlerTest extends UnitTestCase
 
         $subjectMock = $this
             ->getMockBuilder(AbstractRecordRequestHandler::class)
-            ->onlyMethods(['handleSingleOperation'])
+            ->onlyMethods(['handleOperation', 'handleSingleOperation'])
             ->setConstructorArgs([
                 $entryPoints,
                 $request,
@@ -43,11 +45,11 @@ class AbstractRecordRequestHandlerTest extends UnitTestCase
 
         $subjectMock
             ->expects($invocationCount)
-            ->method('handleSingleOperation')
+            ->method('handleOperation')
             ->willReturnCallback(function ($parameter) use ($invocationCount, $expectedConsecutive) {
                 self::assertEquals($expectedConsecutive[$invocationCount->numberOfInvocations() - 1], $parameter);
 
-                return $invocationCount->numberOfInvocations();
+                return OperationResult::fromOperation($this->createMock(UpdateRecordOperation::class), 1);
             });
 
         $subjectMock->handle();

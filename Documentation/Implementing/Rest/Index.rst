@@ -259,6 +259,51 @@ was successful, and `message` contains a description:
       "message": "The remote ID \"testPage\" already exists. (1635780292790)"
    }
 
+.. _implementing-rest-responses-record-status:
+
+What Happened to the Record
+---------------------------
+
+.. versionadded:: 4.4
+   Previously, all successful operations had the same response.
+
+If the request was successful, the property `status` tells you what happened to
+the record:
+
+.. code-block:: json
+
+   {
+      "success": true,
+      "message": "1 operation completed successfully.",
+      "status": "created",
+      "uid": 123
+   }
+
+`created`, `updated`, `deleted`
+   The operation has been executed.
+`unchanged`
+   The data is identical to the previous request, so there was nothing to do.
+`deferred`
+   The operation will be
+   :ref:`executed later <what-it-does-track-relations-and-defer>`, when the
+   record in the property `waitingFor` has been created. Check this remote ID if
+   you don't expect the record to be missing:
+
+   .. code-block:: json
+
+      {
+         "success": true,
+         "message": "1 operation completed successfully.",
+         "status": "deferred",
+         "waitingFor": "Page-7"
+      }
+
+`skipped`
+   The operation was stopped for another reason, e.g. by an event handler in
+   another extension, or because a file is empty.
+
+The property `uid` contains the UID of the record in TYPO3, if it exists.
+
 .. _implementing-rest-responses-status:
 
 HTTP Status Codes
@@ -291,12 +336,13 @@ HTTP Status Codes
 
 .. _implementing-rest-responses-batch:
 
-Failed Operations in Batch Requests
------------------------------------
+Responses to Batch Requests
+---------------------------
 
-If one or more operations in a :ref:`batch request <implementing-data-batch>`
-fail, the others are still completed. The response has the status code 207 and
-the result of each operation, by table, remote ID, language, and workspace:
+The response to a :ref:`batch request <implementing-data-batch>` contains the
+result of each operation, by table, remote ID, language, and workspace. If an
+operation fails, the others are still completed and the response has the status
+code 207:
 
 .. code-block:: json
 
@@ -308,7 +354,9 @@ the result of each operation, by table, remote ID, language, and workspace:
             "Page-1": {
                "": {
                   "": {
-                     "success": true
+                     "success": true,
+                     "status": "created",
+                     "uid": 123
                   }
                }
             },
@@ -316,6 +364,7 @@ the result of each operation, by table, remote ID, language, and workspace:
                "": {
                   "": {
                      "success": false,
+                     "status": "failed",
                      "code": 409,
                      "message": "The remote ID \"Page-2\" already exists. (1635780292790)"
                   }

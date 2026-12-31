@@ -18,15 +18,9 @@ class CreateOrUpdateRequestHandler extends AbstractRecordRequestHandler
         RecordRepresentation $recordRepresentation
     ): void {
         try {
-            (new UpdateRecordOperation(
-                $recordRepresentation,
-                $this->metaData
-            ))();
+            $this->execute(new UpdateRecordOperation($recordRepresentation, $this->metaData));
         } catch (NotFoundException) {
-            (new CreateRecordOperation(
-                $recordRepresentation,
-                $this->metaData
-            ))();
+            $this->execute(new CreateRecordOperation($recordRepresentation, $this->metaData));
         }
     }
 }

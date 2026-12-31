@@ -6,18 +6,22 @@ namespace FriendsOfTYPO3\Interest\RequestHandler;
 
 use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\Database\RelationHandlerWithoutReferenceIndex;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOperationException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\OperationResult;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
+use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use FriendsOfTYPO3\Interest\RequestHandler\Exception\AbstractRequestHandlerException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\RequestHandler\ExceptionConverter\OperationToRequestHandlerExceptionConverter;
+use FriendsOfTYPO3\Interest\Utility\ErrorUtility;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Http\JsonResponse;
-use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
@@ -36,6 +40,8 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
      * @var array Metadata for the processing.
      */
     protected array $metaData = [];
+
+    private ?AbstractRecordOperation $executedOperation = null;
 
     /**
      * @param array $entryPointParts
@@ -136,11 +142,9 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             );
         }
 
-        $operationCount = 0;
+        $results = $this->handleOperations();
 
-        $exceptions = $this->handleOperations($operationCount);
-
-        if ($operationCount === 0 && count($exceptions) === 0) {
+        if ($results === []) {
             return GeneralUtility::makeInstance(
                 JsonResponse::class,
                 [
@@ -151,51 +155,86 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             );
         }
 
-        if (count($exceptions) === 0) {
-            return GeneralUtility::makeInstance(
-                JsonResponse::class,
-                [
-                    'success' => true,
-                    'message' => '1 operation completed successfully.',
-                ],
-                200
-            );
-        }
+        return count($results) === 1
+            ? $this->createSingleResponse(current($results)[1])
+            : $this->createBatchResponse($results);
+    }
 
-        if ($operationCount === 1 && count($exceptions) > 0) {
-            throw OperationToRequestHandlerExceptionConverter::convert(
-                current(ArrayUtility::flatten($exceptions)),
-                $this->getRequest()
-            );
-        }
-
-        $exceptionCount = 0;
-
-        $statuses = $this->convertExceptionsToResponseStatuses($exceptions, $exceptionCount);
-
+    /**
+     * @param OperationResult $result
+     * @return ResponseInterface
+     */
+    private function createSingleResponse(OperationResult $result): ResponseInterface
+    {
         return GeneralUtility::makeInstance(
             JsonResponse::class,
             [
-                'success' => $exceptionCount === 0,
-                'message' => $exceptionCount . ' operations failed while ' . ($operationCount - $exceptionCount)
-                    . ' operations completed successfully.',
-                'statuses' => $statuses,
-                'total' => $operationCount,
-                'successful' => $operationCount - $exceptionCount,
-                'unsuccessful' => $exceptionCount,
+                'success' => true,
+                'message' => '1 operation completed successfully.',
+                ...$result->toArray(),
             ],
-            207
+            200
         );
     }
 
     /**
-     * Handle a single record operation.
+     * @param list<array{0: RecordInstanceIdentifier, 1: OperationResult}> $results
+     * @return ResponseInterface
+     */
+    private function createBatchResponse(array $results): ResponseInterface
+    {
+        $statuses = [];
+        $failedCount = 0;
+
+        foreach ($results as [$identifier, $result]) {
+            $language = (string)$identifier->getLanguageCode();
+            $workspace = (string)$identifier->getWorkspace();
+
+            $statuses[$identifier->getTable()][$identifier->getRemoteId()][$language][$workspace] = $result->toArray();
+
+            $failedCount += $result->isSuccess() ? 0 : 1;
+        }
+
+        $totalCount = count($results);
+        $successfulCount = $totalCount - $failedCount;
+
+        return GeneralUtility::makeInstance(
+            JsonResponse::class,
+            [
+                'success' => $failedCount === 0,
+                'message' => $failedCount === 0
+                    ? $totalCount . ' operations completed successfully.'
+                    : $failedCount . ' operations failed while ' . $successfulCount
+                        . ' operations completed successfully.',
+                'statuses' => $statuses,
+                'total' => $totalCount,
+                'successful' => $successfulCount,
+                'unsuccessful' => $failedCount,
+            ],
+            $failedCount === 0 ? 200 : 207
+        );
+    }
+
+    /**
+     * Handle a single record operation using execute().
      *
      * @param RecordRepresentation $recordRepresentation
      */
     abstract protected function handleSingleOperation(
         RecordRepresentation $recordRepresentation
     ): void;
+
+    /**
+     * Executes an operation and remembers it, so the response can tell what happened.
+     *
+     * @param AbstractRecordOperation $operation
+     */
+    protected function execute(AbstractRecordOperation $operation): void
+    {
+        $operation();
+
+        $this->executedOperation = $operation;
+    }
 
     /**
      * @param array<string|array> $array
@@ -296,82 +335,99 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
     }
 
     /**
-     * @param array $exceptions
-     * @param int $exceptionCount Will be populated with the number of exceptions found.
-     * @return array
+     * Executes all operations in the request. An error in one operation doesn't affect the others, but if there is only
+     * one operation, the exception is thrown.
+     *
+     * @return list<array{0: RecordInstanceIdentifier, 1: OperationResult}>
      */
-    protected function convertExceptionsToResponseStatuses(array $exceptions, int &$exceptionCount = 0): array
+    protected function handleOperations(): array
     {
-        $statuses = [];
-        foreach ($this->data as $table => $tableData) {
-            foreach ($tableData as $remoteId => $remoteIdData) {
-                foreach ($remoteIdData as $language => $languageData) {
-                    foreach ($languageData as $workspace => $data) {
-                        if (isset($exceptions[$table][$remoteId][$language][$workspace])) {
-                            $responseException = OperationToRequestHandlerExceptionConverter::convert(
-                                $exceptions[$table][$remoteId][$language][$workspace],
-                                $this->getRequest()
-                            );
+        $recordRepresentations = $this->createRecordRepresentations();
 
-                            $status = [
-                                'success' => false,
-                                'code' => $responseException->getCode(),
-                                'message' => $responseException->getMessage(),
-                            ];
+        $results = [];
 
-                            $exceptionCount++;
-                        } else {
-                            $status = [
-                                'success' => true,
-                            ];
-                        }
+        foreach ($recordRepresentations as $recordRepresentation) {
+            $identifier = $recordRepresentation->getRecordInstanceIdentifier();
 
-                        $statuses[$table][$remoteId][$language][$workspace] = $status;
-                    }
+            try {
+                $result = $this->handleOperation($recordRepresentation);
+            } catch (\Throwable $throwable) {
+                if ($throwable instanceof AbstractException) {
+                    $throwable = OperationToRequestHandlerExceptionConverter::convert($throwable, $this->getRequest());
                 }
+
+                if (count($recordRepresentations) === 1) {
+                    throw $throwable;
+                }
+
+                $result = $throwable instanceof AbstractRequestHandlerException
+                    ? OperationResult::fromError($throwable->getCode(), $throwable->getMessage())
+                    : OperationResult::fromError(500, ErrorUtility::logUnexpectedError($throwable));
             }
+
+            $results[] = [$identifier, $result];
         }
 
-        return $statuses;
+        return $results;
     }
 
     /**
-     * @param int $operationCount Will be populated with the number of operations completed.
-     * @return array
+     * @param RecordRepresentation $recordRepresentation
+     * @return OperationResult
      */
-    protected function handleOperations(&$operationCount = 0): array
+    protected function handleOperation(RecordRepresentation $recordRepresentation): OperationResult
     {
-        $exceptions = [];
+        $mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
+
+        $identifier = $recordRepresentation->getRecordInstanceIdentifier();
+
+        $this->executedOperation = null;
+
+        try {
+            $this->handleSingleOperation($recordRepresentation);
+        } catch (StopRecordOperationException $exception) {
+            return OperationResult::fromStopException(
+                $exception,
+                $mappingRepository->get($identifier->getRemoteIdWithAspects())
+            );
+        }
+
+        if (!$this->executedOperation instanceof AbstractRecordOperation) {
+            throw new \LogicException(static::class . '::handleSingleOperation() must use execute().', 1798624802);
+        }
+
+        return OperationResult::fromOperation(
+            $this->executedOperation,
+            $mappingRepository->get($identifier->getRemoteIdWithAspects())
+        );
+    }
+
+    /**
+     * @return RecordRepresentation[]
+     */
+    private function createRecordRepresentations(): array
+    {
+        $recordRepresentations = [];
 
         foreach ($this->data as $table => $tableData) {
             foreach ($tableData as $remoteId => $remoteIdData) {
                 foreach ($remoteIdData as $language => $languageData) {
                     foreach ($languageData as $workspace => $data) {
-                        $operationCount++;
-
-                        try {
-                            $this->handleSingleOperation(
-                                new RecordRepresentation(
-                                    $data,
-                                    new RecordInstanceIdentifier(
-                                        $table,
-                                        $remoteId,
-                                        (string)$language,
-                                        (string)$workspace
-                                    )
-                                )
-                            );
-                        } catch (StopRecordOperationException) {
-                            continue;
-                        } catch (AbstractException $exception) {
-                            $exceptions[$table][$remoteId][$language][$workspace] = $exception;
-                        }
+                        $recordRepresentations[] = new RecordRepresentation(
+                            $data,
+                            new RecordInstanceIdentifier(
+                                (string)$table,
+                                (string)$remoteId,
+                                (string)$language,
+                                (string)$workspace
+                            )
+                        );
                     }
                 }
             }
         }
 
-        return $exceptions;
+        return $recordRepresentations;
     }
 
     /**
