@@ -9,6 +9,7 @@ use FriendsOfTYPO3\Interest\Command\CreateCommandController;
 use FriendsOfTYPO3\Interest\Command\DeferredOperationsCommandController;
 use FriendsOfTYPO3\Interest\Command\DeleteCommandController;
 use FriendsOfTYPO3\Interest\Command\PendingRelationsCommandController;
+use FriendsOfTYPO3\Interest\Command\PruneCommandController;
 use FriendsOfTYPO3\Interest\Command\ReadCommandController;
 use FriendsOfTYPO3\Interest\Command\UpdateCommandController;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,6 +34,7 @@ class CommandRegistrationTest extends FunctionalTestCase
                 'interest:deferred' => DeferredOperationsCommandController::class,
                 'interest:delete' => DeleteCommandController::class,
                 'interest:pendingrelations' => PendingRelationsCommandController::class,
+                'interest:prune' => PruneCommandController::class,
                 'interest:read' => ReadCommandController::class,
                 'interest:update' => UpdateCommandController::class,
             ],
@@ -52,7 +54,7 @@ class CommandRegistrationTest extends FunctionalTestCase
     public function onlyMaintenanceCommandsAreSchedulable(): void
     {
         self::assertEqualsCanonicalizing(
-            ['interest:deferred'],
+            ['interest:deferred', 'interest:prune'],
             array_keys(array_intersect_key(
                 $this->get(CommandRegistry::class)->getSchedulableCommandsConfiguration(),
                 $this->getCommandConfigurations()

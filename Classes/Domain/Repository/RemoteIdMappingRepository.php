@@ -224,6 +224,42 @@ class RemoteIdMappingRepository extends AbstractRepository
     }
 
     /**
+     * Returns the tables of remote IDs that have not been touched since $timestamp.
+     *
+     * @param int $timestamp
+     * @param string[] $tables Only include these tables. All tables if empty.
+     * @param bool $excludeManual Exclude manual entries. Since they are managed in the backend they are usually never
+     *                            touched.
+     * @return array<int|string, string> Tables, with remote IDs as keys.
+     */
+    public function findTablesUntouchedSince(int $timestamp, array $tables = [], bool $excludeManual = true): array
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        $queryBuilder->where($queryBuilder->expr()->lt('touched', $timestamp));
+
+        if ($tables !== []) {
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->in(
+                    'table',
+                    $queryBuilder->createNamedParameter($tables, Connection::PARAM_STR_ARRAY)
+                )
+            );
+        }
+
+        if ($excludeManual) {
+            $queryBuilder->andWhere($queryBuilder->expr()->eq('manual', 0));
+        }
+
+        return $queryBuilder
+            ->select('remote_id', 'table')
+            ->from(self::TABLE_NAME)
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchAllKeyValue();
+    }
+
+    /**
      * Returns remote IDs that have been touched since $timestamp, including at $timestamp.
      *
      * @param int $timestamp
