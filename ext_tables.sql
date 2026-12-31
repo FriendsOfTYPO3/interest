@@ -74,6 +74,22 @@ CREATE TABLE tx_interest_deferred_operation (
 	KEY crdate (crdate),
 );
 
+CREATE TABLE tx_interest_job (
+	uid int(11) DEFAULT '0' NOT NULL auto_increment,
+	identifier varchar(32) DEFAULT '' NOT NULL,
+	be_user int(11) DEFAULT '0' NOT NULL,
+	status varchar(16) DEFAULT '' NOT NULL,
+	created int(11) DEFAULT '0' NOT NULL,
+	finished int(11) DEFAULT '0' NOT NULL,
+	request longtext,
+	status_code int(11) DEFAULT '0' NOT NULL,
+	response longtext,
+
+	PRIMARY KEY (uid),
+	UNIQUE KEY identifier (identifier),
+	KEY finished (finished)
+);
+
 #
 # Gives an extra boost to queries against the reference index.
 #

@@ -7,6 +7,8 @@ namespace FriendsOfTYPO3\Interest\Tests\Functional\RequestHandler;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use FriendsOfTYPO3\Interest\Domain\Repository\TokenRepository;
 use FriendsOfTYPO3\Interest\Tests\Functional\SiteBasedTestTrait;
+use TYPO3\CMS\Core\Http\StreamFactory;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 abstract class AbstractRecordRequestHandlerTestCase extends FunctionalTestCase
@@ -70,5 +72,36 @@ abstract class AbstractRecordRequestHandlerTestCase extends FunctionalTestCase
                 'basic ' . base64_encode('editor:password'),
             ],
         ];
+    }
+
+    /**
+     * @param string $method
+     * @param string $url Relative to the entry point.
+     * @param array $data
+     * @param int $expectedStatusCode
+     * @param array<string, string> $headers
+     * @return array The decoded response.
+     */
+    protected function sendJsonRequest(
+        string $method,
+        string $url,
+        array $data = [],
+        int $expectedStatusCode = 200,
+        array $headers = []
+    ): array {
+        $request = (new InternalRequest('http://localhost/rest/' . $url))
+            ->withMethod($method)
+            ->withHeader('Authorization', 'basic ' . base64_encode('admin:password'))
+            ->withBody((new StreamFactory())->createStream((string)json_encode(['data' => $data])));
+
+        foreach ($headers as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
+
+        $response = $this->executeFrontendSubRequest($request);
+
+        self::assertSame($expectedStatusCode, $response->getStatusCode(), (string)$response->getBody());
+
+        return json_decode((string)$response->getBody(), true);
     }
 }

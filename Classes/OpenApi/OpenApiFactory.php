@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\OpenApi;
 
+use FriendsOfTYPO3\Interest\BackgroundProcessing\JobStatus;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\OperationStatus;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -64,6 +65,7 @@ class OpenApiFactory
             'security' => [['bearer' => []], ['basic' => []]],
             'paths' => [
                 '/authenticate' => $this->createAuthenticatePath(),
+                '/jobs/{job}' => $this->createJobPath(),
                 '/' => $this->createBatchPath(array_keys($schemas)),
                 ...$paths,
             ],
@@ -145,7 +147,7 @@ class OpenApiFactory
         $path = [
             'parameters' => array_map(
                 static fn(string $name): array => ['$ref' => '#/components/parameters/' . $name],
-                ['remoteId', 'language', 'workspace']
+                ['remoteId', 'language', 'workspace', 'background']
             ),
         ];
 
@@ -178,7 +180,7 @@ class OpenApiFactory
         // An empty array would be encoded as a list.
         $data = ['type' => 'object', 'properties' => (object)$properties, 'additionalProperties' => false];
 
-        $path = [];
+        $path = ['parameters' => [['$ref' => '#/components/parameters/background']]];
 
         foreach (['post' => 'Create', 'put' => 'Update', 'patch' => 'Create or update'] as $method => $label) {
             $path[$method] = $this->createOperation($label . ' multiple records', 'Batch requests')
@@ -210,6 +212,40 @@ class OpenApiFactory
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function createJobPath(): array
+    {
+        return [
+            'get' => [
+                'summary' => 'Get the status of a request that is processed in the background',
+                'tags' => ['Background processing'],
+                'parameters' => [
+                    ['name' => 'job', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']],
+                ],
+                'responses' => [
+                    '200' => $this->createResponse('The status', [
+                        'type' => 'object',
+                        'properties' => [
+                            'success' => ['type' => 'boolean'],
+                            'job' => ['type' => 'string'],
+                            'status' => ['type' => 'string', 'enum' => array_column(JobStatus::cases(), 'value')],
+                            'response' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'statusCode' => ['type' => 'integer'],
+                                    'body' => ['type' => 'object'],
+                                ],
+                            ],
+                        ],
+                    ]),
+                    'default' => ['$ref' => '#/components/responses/Error'],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @param string $summary
      * @param string $tag
      * @return array<string, mixed>
@@ -221,6 +257,7 @@ class OpenApiFactory
             'tags' => [$tag],
             'responses' => [
                 '200' => ['$ref' => '#/components/responses/Success'],
+                '202' => ['$ref' => '#/components/responses/Queued'],
                 '207' => ['$ref' => '#/components/responses/PartialSuccess'],
                 'default' => ['$ref' => '#/components/responses/Error'],
             ],
@@ -266,6 +303,14 @@ class OpenApiFactory
     {
         return [
             'Success' => $this->createResponse('Success', ['$ref' => self::SCHEMA_PATH . 'Response']),
+            'Queued' => $this->createResponse('The request will be processed in the background', [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean'],
+                    'message' => ['type' => 'string'],
+                    'job' => ['type' => 'string'],
+                ],
+            ]),
             'PartialSuccess' => $this->createResponse(
                 'Some of the operations in a batch request failed',
                 ['$ref' => self::SCHEMA_PATH . 'Response']
@@ -300,6 +345,12 @@ class OpenApiFactory
                 'in' => 'query',
                 'description' => '"live", a workspace ID, or a workspace\'s API identifier.',
                 'schema' => ['type' => 'string'],
+            ],
+            'background' => [
+                'name' => 'Interest-Background',
+                'in' => 'header',
+                'description' => 'Process the request in the background.',
+                'schema' => ['type' => 'boolean'],
             ],
         ];
     }

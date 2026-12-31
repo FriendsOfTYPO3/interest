@@ -47,6 +47,34 @@ class HttpBackendUserAuthentication extends BackendUserAuthentication
             return;
         }
 
+        $this->initializeUserData();
+    }
+
+    /**
+     * Become another backend user without credentials. Only for requests that have already been authenticated.
+     *
+     * @param int $uid
+     * @return bool False if the user doesn't exist or is disabled.
+     * @internal
+     */
+    public function authenticateByUid(int $uid): bool
+    {
+        $this->setBeUserByUid($uid);
+
+        if (!$this->isAuthenticated()) {
+            return false;
+        }
+
+        $this->initializeUserData();
+
+        return true;
+    }
+
+    /**
+     * Loads the user's configuration and permissions.
+     */
+    private function initializeUserData(): void
+    {
         $this->unpack_uc();
 
         $this->fetchGroupData();

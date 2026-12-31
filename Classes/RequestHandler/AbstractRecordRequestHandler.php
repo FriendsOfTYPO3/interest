@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\RequestHandler;
 
+use FriendsOfTYPO3\Interest\BackgroundProcessing\JobQueue;
+use FriendsOfTYPO3\Interest\BackgroundProcessing\ProcessJobMessageHandler;
 use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\Database\RelationHandlerWithoutReferenceIndex;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
@@ -40,6 +42,16 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
      * @var array Metadata for the processing.
      */
     protected array $metaData = [];
+
+    /**
+     * @var bool If true, the request is added to the message queue.
+     */
+    protected bool $isBackground = false;
+
+    /**
+     * @var array The decoded request body.
+     */
+    private array $parsedBody = [];
 
     private ?AbstractRecordOperation $executedOperation = null;
 
@@ -80,6 +92,9 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         if ($parsedBody === null) {
             $parsedBody = $this->parseRequestBody();
         }
+
+        $this->parsedBody = $parsedBody;
+        $this->isBackground = $this->resolveFlag('background', 'Interest-Background');
 
         if (!static::EXPECT_EMPTY_REQUEST && $parsedBody === []) {
             return;
@@ -142,6 +157,10 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             );
         }
 
+        if ($this->isBackground) {
+            return $this->addToQueue();
+        }
+
         $results = $this->handleOperations();
 
         if ($results === []) {
@@ -158,6 +177,50 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         return count($results) === 1
             ? $this->createSingleResponse(current($results)[1])
             : $this->createBatchResponse($results);
+    }
+
+    /**
+     * Returns true if a property in the request body or an HTTP header is true. The request body takes precedence.
+     *
+     * @param string $property
+     * @param string $header
+     * @return bool
+     */
+    private function resolveFlag(string $property, string $header): bool
+    {
+        return filter_var(
+            $this->parsedBody[$property] ?? $this->getRequest()->getHeader($header)[0] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
+    }
+
+    /**
+     * Adds the request to the message queue. It will be processed by a new instance of this class.
+     *
+     * @return ResponseInterface
+     * @see ProcessJobMessageHandler
+     */
+    private function addToQueue(): ResponseInterface
+    {
+        $request = $this->getRequest();
+
+        $jobIdentifier = GeneralUtility::makeInstance(JobQueue::class)->add(
+            static::class,
+            $this->getEntryPointParts(),
+            $request->getQueryParams(),
+            Context::isDisableReferenceIndex() ? ['Interest-Disable-Reference-Index' => ['true']] : [],
+            ['background' => false] + $this->parsedBody
+        );
+
+        return GeneralUtility::makeInstance(
+            JsonResponse::class,
+            [
+                'success' => true,
+                'message' => 'The request will be processed in the background.',
+                'job' => $jobIdentifier,
+            ],
+            202
+        );
     }
 
     /**
