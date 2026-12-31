@@ -77,6 +77,14 @@ class RecordInstanceIdentifier implements \Stringable
     }
 
     /**
+     * Returns the language as supplied in the constructor.
+     */
+    public function getLanguageCode(): ?string
+    {
+        return $this->language;
+    }
+
+    /**
      * Returns true if a SiteLanguage is set.
      */
     public function hasLanguage(): bool

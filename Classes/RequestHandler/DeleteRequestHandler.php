@@ -17,8 +17,6 @@ class DeleteRequestHandler extends AbstractRecordRequestHandler
     protected function handleSingleOperation(
         RecordRepresentation $recordRepresentation
     ): void {
-        (new DeleteRecordOperation(
-            $recordRepresentation
-        ))();
+        $this->execute(new DeleteRecordOperation($recordRepresentation));
     }
 }

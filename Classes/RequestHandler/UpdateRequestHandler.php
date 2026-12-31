@@ -15,9 +15,6 @@ class UpdateRequestHandler extends AbstractRecordRequestHandler
     protected function handleSingleOperation(
         RecordRepresentation $recordRepresentation
     ): void {
-        (new UpdateRecordOperation(
-            $recordRepresentation,
-            $this->metaData
-        ))();
+        $this->execute(new UpdateRecordOperation($recordRepresentation, $this->metaData));
     }
 }

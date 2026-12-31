@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\Tests\Unit\RequestHandler;
 
+use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\OperationResult;
 use FriendsOfTYPO3\Interest\RequestHandler\DeleteRequestHandler;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -51,6 +53,10 @@ class DeleteRequestHandlerTest extends UnitTestCase
                 )
             )
             ->getMock();
+
+        $deleteHandlerMock
+            ->method('handleOperation')
+            ->willReturn(OperationResult::fromOperation($this->createMock(DeleteRecordOperation::class), 0));
 
         $response = $deleteHandlerMock->handle();
 

@@ -6,7 +6,7 @@ namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
-use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOperationException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\DeferredRecordOperationException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationEventHandlerInterface as EventHandlerInterface;
 use FriendsOfTYPO3\Interest\Domain\Repository\DeferredRecordOperationRepository;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
@@ -49,7 +49,7 @@ abstract class AbstractDetermineDeferredRecordOperation implements EventHandlerI
     /**
      * Stores the deferred record operation.
      *
-     * @throws StopRecordOperationException
+     * @throws DeferredRecordOperationException
      */
     final protected function deferRecordOperation(?string $dependentRemoteId)
     {
@@ -69,10 +69,11 @@ abstract class AbstractDetermineDeferredRecordOperation implements EventHandlerI
 
         $deferredOperationRepository->add($dependentRemoteId, $this->getEvent()->getRecordOperation());
 
-        throw new StopRecordOperationException(
+        throw new DeferredRecordOperationException(
             'Deferred record operation on remote ID "' . $this->getEvent()->getRecordOperation()->getRemoteId()
             . '". ' . ' Waiting for remote ID "' . $dependentRemoteId . '".',
-            1634553398351
+            1634553398351,
+            $dependentRemoteId
         );
     }
 
