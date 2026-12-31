@@ -39,6 +39,16 @@ class RemoteIdMappingRepository extends AbstractRepository
     protected static array $unmappedMetaDataEntries = [];
 
     /**
+     * Clears the cached mappings, so they are read from the database again.
+     */
+    public static function clearCache(): void
+    {
+        self::$remoteToLocalIdCache = [];
+        self::$remoteIdToTableCache = [];
+        self::$unmappedMetaDataEntries = [];
+    }
+
+    /**
      * Get the local ID equivalent for $remoteId.
      *
      * @param string $remoteId

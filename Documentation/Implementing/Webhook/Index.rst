@@ -26,6 +26,7 @@ The implementation is similar to a normal REST request, except:
 * Backend user authentication is handled by the reactions extension.
 * The HTTP method of a reaction request must always be POST, so you must instead provide the action in the JSON array key `method` (POST, PUT, PATCH, or DELETE).
 * `table`, `remoteId`, `language`, and `workspace` can only be supplied in the JSON array.
+* For :ref:`background processing <implementing-rest-background>`, set `background` to `true` in the JSON array.
 
 .. _reaction-create:
 

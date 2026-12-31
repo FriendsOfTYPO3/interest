@@ -14,11 +14,6 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class ConfigurationProvider implements SingletonInterface
 {
     /**
-     * @var array|null
-     */
-    protected ?array $settings = null;
-
-    /**
      * @var array
      */
     protected array $extensionConfiguration;
@@ -188,10 +183,6 @@ class ConfigurationProvider implements SingletonInterface
      */
     public function getSettings(): array
     {
-        if ($this->settings === null) {
-            $this->settings = $GLOBALS['BE_USER']->getTsConfig()['tx_interest.'] ?? [];
-        }
-
-        return $this->settings;
+        return $GLOBALS['BE_USER']->getTsConfig()['tx_interest.'] ?? [];
     }
 }

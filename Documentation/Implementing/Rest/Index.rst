@@ -313,6 +313,9 @@ HTTP Status Codes
    The request was successful. This also applies if the operation was
    :ref:`deferred <what-it-does-track-relations-and-defer>` or skipped because it
    is identical to the previous one.
+**202**
+   The request will be
+   :ref:`processed in the background <implementing-rest-background>`.
 **207**
    One or more operations in a batch request failed. See
    :ref:`implementing-rest-responses-batch`.
@@ -382,6 +385,16 @@ code 207:
 Optional HTTP Headers
 =====================
 
+.. confval:: Interest-Background
+
+   .. versionadded:: 4.4
+
+   :Required: false
+   :Type: Boolean
+
+   Process the request in the background. See
+   :ref:`implementing-rest-background`.
+
 .. confval:: Interest-Disable-Reference-Index
 
    :Required: false
@@ -390,6 +403,66 @@ Optional HTTP Headers
    Disable updating the reference index during the request. This has a positive
    performance impact. You can (and should) reindex the reference index manually
    afterwards.
+
+.. _implementing-rest-background:
+
+Background Processing
+=====================
+
+.. versionadded:: 4.4
+
+A request with many records or large files might take longer than the web
+server allows. Set the HTTP header `Interest-Background` to `true` to add the
+request to TYPO3's message queue instead of processing it immediately:
+
+.. code-block:: json
+
+   {
+      "success": true,
+      "message": "The request will be processed in the background.",
+      "job": "0123456789abcdef0123456789abcdef"
+   }
+
+.. important::
+
+   Requests are only processed if this command is running, for example as a
+   service or a cronjob. See
+   `Message Bus <https://docs.typo3.org/permalink/t3coreapi:message-bus>`__ in
+   the TYPO3 documentation.
+
+   .. code-block:: bash
+
+      typo3 messenger:consume doctrine
+
+   Only run one process. Multiple processes don't necessarily process the
+   requests in the order they were sent.
+
+Make a `GET` request to `jobs/{job}` to see what happened. The `status` is
+`queued`, `running`, or `finished`. When it is `finished`, `response` contains
+the response the request would normally have had:
+
+.. code-block:: json
+
+   {
+      "success": true,
+      "job": "0123456789abcdef0123456789abcdef",
+      "status": "finished",
+      "response": {
+         "statusCode": 200,
+         "body": {
+            "success": true,
+            "message": "1 operation completed successfully.",
+            "status": "created",
+            "uid": 123
+         }
+      }
+   }
+
+The request is processed with the current permissions of the backend user who
+sent it. Users can only see their own jobs, but administrators can see all jobs.
+Finished jobs are deleted after seven days. A request isn't repeated if the
+process is interrupted, so a job that is still `running` when the command isn't
+must be sent again.
 
 .. _implementing-rest-openapi:
 
