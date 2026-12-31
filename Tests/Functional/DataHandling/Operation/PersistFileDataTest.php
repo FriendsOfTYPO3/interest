@@ -6,13 +6,17 @@ namespace FriendsOfTYPO3\Interest\Tests\Functional\DataHandling\Operation;
 
 use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\UpdateRecordOperation;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -31,7 +35,7 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
     protected array $testExtensionsToLoad = ['friendsoftypo3/interest'];
 
     /**
-     * @var ResponseInterface[]
+     * @var array<ResponseInterface|ConnectException>
      */
     protected array $responses = [];
 
@@ -48,7 +52,11 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
             return function (RequestInterface $request): PromiseInterface {
                 $this->requests[] = $request;
 
-                return Create::promiseFor(array_shift($this->responses) ?? new Response(404));
+                $response = array_shift($this->responses) ?? new Response(404);
+
+                return $response instanceof ConnectException
+                    ? Create::rejectionFor($response)
+                    : Create::promiseFor($response);
             };
         };
     }
@@ -96,6 +104,31 @@ class PersistFileDataTest extends AbstractRecordOperationFunctionalTestCase
 
         self::assertSame('renamedNotModifiedFile.txt', $file->getName(), 'File is renamed');
         self::assertSame('Original content', $file->getContents(), 'File content is unchanged');
+    }
+
+    public static function failedDownloadDataProvider(): array
+    {
+        return [
+            'server error' => [new Response(503)],
+            'server not reachable' => [
+                new ConnectException('Connection refused', new Request('GET', 'https://www.example.com/')),
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('failedDownloadDataProvider')]
+    public function failedDownloadIsExplained(ResponseInterface|ConnectException $response): void
+    {
+        $this->responses[] = $response;
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Request failed. URL: "https://www.example.com/failing.txt"');
+
+        $this->createRecord('sys_file', 'FailedDownload', [
+            'url' => 'https://www.example.com/failing.txt',
+            'name' => 'failing.txt',
+        ]);
     }
 
     #[Test]

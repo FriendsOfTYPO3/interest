@@ -16,6 +16,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\InvalidArgumentExce
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\NotFoundException;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -23,7 +24,6 @@ use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
-use TYPO3\CMS\Core\Resource\Exception\InvalidFileNameException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\InaccessibleFolder;
@@ -62,7 +62,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
 
     /**
      * @param AbstractRecordOperationEvent $event
-     * @throws InvalidFileNameException
+     * @throws InvalidArgumentException
      * @throws \RuntimeException
      */
     public function __invoke(AbstractRecordOperationEvent $event): void
@@ -82,7 +82,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         $fileBaseName = $data['name'] ?? '';
 
         if (!GeneralUtility::makeInstance(FileNameValidator::class)->isValid($fileBaseName)) {
-            throw new InvalidFileNameException(
+            throw new InvalidArgumentException(
                 'Invalid file name: "' . $fileBaseName . '"',
                 1634664683340
             );
@@ -223,6 +223,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
      * @param string $url
      * @return string|null
      * @throws ClientException
+     * @throws InvalidArgumentException
      * @throws NotFoundException
      */
     protected function fetchContentFromUrl(string $url): ?string
@@ -257,6 +258,13 @@ class PersistFileData implements RecordOperationEventHandlerInterface
             }
 
             throw $exception;
+        } catch (GuzzleException $exception) {
+            // The server can't be reached or has a problem.
+            throw new InvalidArgumentException(
+                'Request failed. URL: "' . $url . '" Message: "' . $exception->getMessage() . '"',
+                1798710915,
+                $exception
+            );
         }
 
         if ($response->getStatusCode() === 304) {
@@ -384,7 +392,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
      * @param Folder $downloadFolder
      * @param string $fileBaseName
      * @return File
-     * @throws InvalidFileNameException
+     * @throws InvalidArgumentException
      */
     protected function getFileWithContent(array $data, Folder $downloadFolder, string $fileBaseName): File
     {
@@ -409,7 +417,7 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         }
 
         if ($fileBaseName === '' && !$file instanceof File) {
-            throw new InvalidFileNameException(
+            throw new InvalidArgumentException(
                 'Empty file name.',
                 1643987693168
             );

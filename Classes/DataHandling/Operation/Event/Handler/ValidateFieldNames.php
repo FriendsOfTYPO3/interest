@@ -39,9 +39,11 @@ class ValidateFieldNames implements RecordOperationEventHandlerInterface
             array_flip($schema?->getFields()->getNames() ?? [])
         );
 
-        if (count(array_diff(array_keys($fieldsNotInTca), ['pid'])) > 0) {
+        $unknownFields = array_diff(array_keys($fieldsNotInTca), ['pid']);
+
+        if ($unknownFields !== []) {
             throw new ConflictException(
-                'Unknown field(s) in field list: ' . implode(', ', array_keys($fieldsNotInTca)),
+                'Unknown field(s) in field list: ' . implode(', ', $unknownFields),
                 1634119601036
             );
         }

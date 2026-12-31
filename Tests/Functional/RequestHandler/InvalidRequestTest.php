@@ -37,6 +37,27 @@ class InvalidRequestTest extends AbstractRecordRequestHandlerTestCase
             'JSON string' => [$url, self::AUTHORIZATION, '"data"', 400, 'Invalid JSON'],
             'incomplete JSON in data' => [$url, self::AUTHORIZATION, '{"data":"{"}', 400, 'Invalid JSON'],
             'incomplete JSON in metadata' => [$url, self::AUTHORIZATION, '{"metaData":"{"}', 400, 'Invalid JSON'],
+            'invalid file name' => [
+                'sys_file/Invalid',
+                self::AUTHORIZATION,
+                '{"data":{"name":"invalid.php","fileData":"SW52YWxpZA=="}}',
+                400,
+                'Invalid file name: "invalid.php"',
+            ],
+            'no file name' => [
+                'sys_file/Invalid',
+                self::AUTHORIZATION,
+                '{"data":{"fileData":"SW52YWxpZA=="}}',
+                400,
+                'Empty file name',
+            ],
+            'unknown field' => [
+                $url,
+                self::AUTHORIZATION,
+                '{"data":{"pid":"RootPage","heading":"Wrong"}}',
+                409,
+                'Unknown field(s) in field list: heading (',
+            ],
             'unknown language' => [$url . '/xx', self::AUTHORIZATION, $body, 400, 'language "xx"'],
         ];
     }
