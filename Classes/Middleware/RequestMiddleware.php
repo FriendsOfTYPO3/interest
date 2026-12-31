@@ -110,10 +110,31 @@ class RequestMiddleware implements MiddlewareInterface
                         'response_body' => substr($responseBody, 0, 16777215),
                     ])
                     ->executeStatement();
+
+                $this->deleteOldLogEntries($configuration->getLogDays());
             }
         }
 
         return $response;
+    }
+
+    /**
+     * Deletes entries from the database log.
+     *
+     * @param int $days The number of days to keep entries. Zero means that they are kept forever.
+     */
+    protected function deleteOldLogEntries(int $days): void
+    {
+        if ($days === 0) {
+            return;
+        }
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('tx_interest_log');
+
+        $queryBuilder
+            ->delete('tx_interest_log')
+            ->where($queryBuilder->expr()->lt('timestamp', time() - $days * 86400))
+            ->executeStatement();
     }
 
     /**
