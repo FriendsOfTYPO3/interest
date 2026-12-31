@@ -159,6 +159,69 @@ Additional options
 
    If the record already exists, update it instead.
 
+.. _implementing-cli-deferred:
+
+interest:deferred
+~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 4.4
+
+List the operations that are :ref:`deferred <what-it-does-track-relations-and-defer>`
+because another record hasn't been created yet, starting with the oldest. If an
+operation has been waiting for a long time, there might be a mistake in the
+remote ID it's waiting for.
+
+.. code-block:: bash
+
+   typo3 interest:deferred [-w|--waiting-for] [-o|--older-than] [-l|--limit] [--delete]
+
+   # Delete operations that have been waiting for more than 90 days.
+   typo3 interest:deferred --delete --older-than="90 days ago"
+
+This command can also be executed by the TYPO3 scheduler.
+
+.. _implementing-cli-deferred-options:
+
+Options
+^^^^^^^
+
+.. confval:: -w | --waiting-for
+
+   :Name: `--waiting-for`
+   :Shortcut: `-w`
+   :Type: string
+
+   Only include operations waiting for this remote ID.
+
+.. confval:: -o | --older-than
+
+   :Name: `--older-than`
+   :Shortcut: `-o`
+   :Type: string
+
+   Only include operations deferred before this time. Use any time in the past
+   that is understood by PHP's `strtotime()
+   <https://www.php.net/manual/en/datetime.formats.php>`__, for example
+   `12 hours ago`, `last monday`, or `2026-12-01`.
+
+.. confval:: -l | --limit
+
+   :Name: `--limit`
+   :Shortcut: `-l`
+   :Type: int
+   :Default: 100
+
+   The maximum number of operations to list.
+
+.. confval:: --delete
+
+   :Name: `--delete`
+   :Shortcut: *none*
+   :Type: boolean
+
+   Delete the operations instead of listing them. They will never be executed.
+   Requires `--older-than`.
+
 .. _implementing-cli-delete:
 
 interest:delete

@@ -6,6 +6,7 @@ namespace FriendsOfTYPO3\Interest\Tests\Functional\Command;
 
 use FriendsOfTYPO3\Interest\Command\ClearRecordHashCommandController;
 use FriendsOfTYPO3\Interest\Command\CreateCommandController;
+use FriendsOfTYPO3\Interest\Command\DeferredOperationsCommandController;
 use FriendsOfTYPO3\Interest\Command\DeleteCommandController;
 use FriendsOfTYPO3\Interest\Command\PendingRelationsCommandController;
 use FriendsOfTYPO3\Interest\Command\ReadCommandController;
@@ -29,6 +30,7 @@ class CommandRegistrationTest extends FunctionalTestCase
             [
                 'interest:clearhash' => ClearRecordHashCommandController::class,
                 'interest:create' => CreateCommandController::class,
+                'interest:deferred' => DeferredOperationsCommandController::class,
                 'interest:delete' => DeleteCommandController::class,
                 'interest:pendingrelations' => PendingRelationsCommandController::class,
                 'interest:read' => ReadCommandController::class,
@@ -47,14 +49,14 @@ class CommandRegistrationTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function commandsAreNotSchedulable(): void
+    public function onlyMaintenanceCommandsAreSchedulable(): void
     {
-        self::assertSame(
-            [],
-            array_intersect_key(
+        self::assertEqualsCanonicalizing(
+            ['interest:deferred'],
+            array_keys(array_intersect_key(
                 $this->get(CommandRegistry::class)->getSchedulableCommandsConfiguration(),
                 $this->getCommandConfigurations()
-            )
+            ))
         );
     }
 
