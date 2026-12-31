@@ -10,6 +10,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOpe
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
+use FriendsOfTYPO3\Interest\RequestHandler\Exception\InvalidArgumentException;
 use FriendsOfTYPO3\Interest\RequestHandler\ExceptionConverter\OperationToRequestHandlerExceptionConverter;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -79,7 +80,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         }
 
         if (is_string($parsedBody['metaData'] ?? null)) {
-            $parsedBody['metaData'] = json_decode($parsedBody['metaData'], true, 512, JSON_THROW_ON_ERROR);
+            $parsedBody['metaData'] = $this->decodeJson($parsedBody['metaData']);
         }
 
         if (is_array($parsedBody['metaData'] ?? null)) {
@@ -87,7 +88,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         }
 
         if (is_string($parsedBody['data'] ?? null)) {
-            $parsedBody['data'] = json_decode($parsedBody['data'], true, 512, JSON_THROW_ON_ERROR);
+            $parsedBody['data'] = $this->decodeJson($parsedBody['data']);
         }
 
         $data = $parsedBody['data'] ?? [];
@@ -386,12 +387,26 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             $body = $this->getRequest()->getBody()->getContents();
         }
 
-        if ($body === '') {
-            $parsedBody = [];
-        } else {
-            $parsedBody = json_decode($body, true, 512, JSON_THROW_ON_ERROR) ?? [];
+        return $body === '' ? [] : $this->decodeJson($body);
+    }
+
+    /**
+     * @param string $json
+     * @return array
+     * @throws InvalidArgumentException if the string isn't a JSON object or array.
+     */
+    private function decodeJson(string $json): array
+    {
+        try {
+            $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR) ?? [];
+        } catch (\JsonException $exception) {
+            throw new InvalidArgumentException('Invalid JSON: ' . $exception->getMessage(), $this->getRequest());
         }
 
-        return $parsedBody;
+        if (!is_array($data)) {
+            throw new InvalidArgumentException('Invalid JSON: Expected an object.', $this->getRequest());
+        }
+
+        return $data;
     }
 }
