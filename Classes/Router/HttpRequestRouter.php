@@ -14,6 +14,7 @@ use FriendsOfTYPO3\Interest\RequestHandler\DeleteRequestHandler;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\AbstractRequestHandlerException;
 use FriendsOfTYPO3\Interest\RequestHandler\Exception\UnauthorizedAccessException;
 use FriendsOfTYPO3\Interest\RequestHandler\ExceptionConverter\OperationToRequestHandlerExceptionConverter;
+use FriendsOfTYPO3\Interest\RequestHandler\OpenApiRequestHandler;
 use FriendsOfTYPO3\Interest\RequestHandler\UpdateRequestHandler;
 use FriendsOfTYPO3\Interest\Router\Event\HttpRequestRouterHandleByEvent;
 use FriendsOfTYPO3\Interest\Utility\ErrorUtility;
@@ -64,6 +65,14 @@ class HttpRequestRouter
 
                 return GeneralUtility::makeInstance(
                     AuthenticateRequestHandler::class,
+                    $entryPointParts,
+                    $request
+                )->handle();
+            }
+
+            if ($entryPointParts === ['openapi.json'] && strtoupper($request->getMethod()) === 'GET') {
+                return GeneralUtility::makeInstance(
+                    OpenApiRequestHandler::class,
                     $entryPointParts,
                     $request
                 )->handle();

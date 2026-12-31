@@ -13,6 +13,7 @@ Implementing
 
    Cli/Index
    Rest/Index
+   OpenApi/Index
    Webhook/Index
    DataArray/Index
    FileHandling/Index
