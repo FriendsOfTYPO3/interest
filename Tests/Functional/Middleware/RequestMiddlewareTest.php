@@ -67,6 +67,50 @@ class RequestMiddlewareTest extends FunctionalTestCase
         self::assertStringContainsString($scheme . ' [redacted]', $requestHeaders, 'Scheme is logged');
     }
 
+    public static function logDaysDataProvider(): array
+    {
+        return [
+            'entries are kept' => ['0', [40, 20, 0]],
+            'old entries are deleted' => ['30', [20, 0]],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('logDaysDataProvider')]
+    public function oldLogEntriesAreDeleted(string $logDays, array $expectedAges): void
+    {
+        $this->setExtensionConfiguration(['logDays' => $logDays] + self::EXTENSION_CONFIGURATION);
+
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_interest_log');
+
+        foreach ([40, 20] as $age) {
+            $connection->insert(
+                'tx_interest_log',
+                [
+                    'timestamp' => time() - $age * 86400,
+                    'uri' => '',
+                    'request_headers' => '',
+                    'request_body' => '',
+                    'response_headers' => '',
+                    'response_body' => '',
+                ]
+            );
+        }
+
+        $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/rest/authenticate'))->withMethod('POST')
+        );
+
+        $timestamps = $connection
+            ->select(['timestamp'], 'tx_interest_log', [], [], ['timestamp' => 'ASC'])
+            ->fetchFirstColumn();
+
+        self::assertSame(
+            $expectedAges,
+            array_map(static fn($timestamp): int => (int)round((time() - (int)$timestamp) / 86400), $timestamps)
+        );
+    }
+
     #[Test]
     public function tokenInAuthenticationResponseIsNotLogged(): void
     {

@@ -35,27 +35,30 @@ class ConfigurationProvider implements SingletonInterface
             $this->extensionConfiguration = [];
         }
 
-        $this->extensionConfiguration['entryPoint'] = (string)(
-            getenv('APP_INTEREST_ENTRY_POINT') !== false
-            ? getenv('APP_INTEREST_ENTRY_POINT')
-            : ($this->extensionConfiguration['entryPoint'] ?? 'rest')
-        );
-        $this->extensionConfiguration['log'] = (int)(
-            getenv('APP_INTEREST_LOG') !== false
-            ? getenv('APP_INTEREST_LOG')
-            : ($this->extensionConfiguration['log'] ?? 0)
-        );
-        $this->extensionConfiguration['logMs'] = (int)(
-            getenv('APP_INTEREST_LOG_MS') !== false
-            ? getenv('APP_INTEREST_LOG_MS')
-            : ($this->extensionConfiguration['logMs'] ?? 0)
-        );
+        $this->extensionConfiguration['entryPoint']
+            = (string)$this->resolveValue('entryPoint', 'APP_INTEREST_ENTRY_POINT', 'rest');
+        $this->extensionConfiguration['log'] = (int)$this->resolveValue('log', 'APP_INTEREST_LOG', 0);
+        $this->extensionConfiguration['logMs'] = (int)$this->resolveValue('logMs', 'APP_INTEREST_LOG_MS', 0);
+        $this->extensionConfiguration['logDays'] = (int)$this->resolveValue('logDays', 'APP_INTEREST_LOG_DAYS', 0);
         $this->extensionConfiguration['logCredentials'] = filter_var(
-            getenv('APP_INTEREST_LOG_CREDENTIALS') !== false
-            ? getenv('APP_INTEREST_LOG_CREDENTIALS')
-            : ($this->extensionConfiguration['logCredentials'] ?? false),
+            $this->resolveValue('logCredentials', 'APP_INTEREST_LOG_CREDENTIALS', false),
             FILTER_VALIDATE_BOOLEAN
         );
+    }
+
+    /**
+     * Returns the value of an environment variable, or the extension configuration if it isn't set.
+     *
+     * @param string $key Key in the extension configuration.
+     * @param string $environmentVariable
+     * @param mixed $default
+     * @return mixed
+     */
+    private function resolveValue(string $key, string $environmentVariable, mixed $default): mixed
+    {
+        $value = getenv($environmentVariable);
+
+        return $value !== false ? $value : $this->extensionConfiguration[$key] ?? $default;
     }
 
     /**
@@ -145,6 +148,16 @@ class ConfigurationProvider implements SingletonInterface
     public function isCredentialLoggingEnabled(): bool
     {
         return $this->extensionConfiguration['logCredentials'];
+    }
+
+    /**
+     * Returns the number of days to keep entries in the database log. Zero means that they are kept forever.
+     *
+     * @return int
+     */
+    public function getLogDays(): int
+    {
+        return max(0, $this->extensionConfiguration['logDays']);
     }
 
     /**

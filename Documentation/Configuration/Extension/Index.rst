@@ -149,6 +149,23 @@ Logging of REST calls, including request and response data and execution time.
 
    The execution time in milliseconds above which logging is enabled.
 
+.. confval:: Delete log entries after
+
+   .. versionadded:: 4.4
+
+   :Required: false
+   :Type: int
+   :Default: 0
+   :Key: `logDays`
+   :Environment variable: `APP_INTEREST_LOG_DAYS`
+
+   The number of days to keep entries in the database log. Older entries are
+   deleted when a new entry is added. By default, they are kept until you delete
+   them yourself.
+
+   The log contains the complete requests, so we recommend setting this if you
+   use database logging.
+
 .. confval:: Log credentials
 
    :Required: false
@@ -168,5 +185,6 @@ Logging of REST calls, including request and response data and execution time.
 
       When enabled, anyone with access to the database can read passwords and
       valid tokens from the log. Only enable this option temporarily, and
-      delete the entries in the table `tx_interest_log` when you are done.
+      delete the entries in the table `tx_interest_log` when you are done,
+      without waiting for them to be deleted automatically.
       Entries that are already logged are not redacted when you disable it.

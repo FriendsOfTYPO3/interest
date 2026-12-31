@@ -58,7 +58,8 @@ CREATE TABLE tx_interest_log (
 	response_headers text DEFAULT '' NOT NULL,
 	response_body mediumtext DEFAULT '' NOT NULL,
 
-	PRIMARY KEY (uid)
+	PRIMARY KEY (uid),
+	KEY timestamp (timestamp)
 );
 
 CREATE TABLE tx_interest_deferred_operation (
