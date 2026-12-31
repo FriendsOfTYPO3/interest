@@ -1,0 +1,6 @@
+services:
+  FriendsOfTYPO3\Interest\Tests\Functional\Fixtures\EventListener\ThrowExceptionOnRequest:
+    tags:
+      - name: event.listener
+        identifier: 'interest-test/throw-exception-on-request'
+        event: FriendsOfTYPO3\Interest\Router\Event\HttpRequestRouterHandleByEvent
