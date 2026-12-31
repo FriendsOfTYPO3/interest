@@ -262,6 +262,80 @@ Options
    Try to resolve any resolvable pending relations in addition to showing
    statistics.
 
+.. _implementing-cli-prune:
+
+interest:prune
+~~~~~~~~~~~~~~
+
+.. versionadded:: 4.4
+
+Delete live records that your data source no longer mentions. Interest
+remembers :ref:`when a remote ID was last touched <extending-touch>`, which also
+happens if a request didn't change anything. This means that you can delete
+outdated records if your data source regularly sends all records.
+
+.. code-block:: bash
+
+   typo3 interest:prune -s|--untouched-since [-t|--table] [-m|--max] [--dry-run]
+
+   # See which content elements and pages haven't been mentioned for two days.
+   typo3 interest:prune --untouched-since="2 days ago" --table=tt_content --table=pages --dry-run
+
+   # Delete them, but not if there are more than 100.
+   typo3 interest:prune --untouched-since="2 days ago" --table=tt_content --table=pages --max=100
+
+.. warning::
+
+   If your data source stops sending data, its records become outdated. Go back
+   further than the time between two complete imports and set `--max`, so a
+   failed import doesn't delete your content.
+
+Remote IDs marked as "Manual" in the backend are never deleted. This command can
+also be executed by the TYPO3 scheduler.
+
+.. _implementing-cli-prune-options:
+
+Options
+^^^^^^^
+
+.. confval:: -s | --untouched-since
+
+   :Name: `--untouched-since`
+   :Shortcut: `-s`
+   :Type: string
+   :Required: true
+
+   Delete records that have not been mentioned since this time. Use any time in
+   the past that is understood by PHP's `strtotime()
+   <https://www.php.net/manual/en/datetime.formats.php>`__, for example
+   `12 hours ago`, `last monday`, or `2026-12-01`.
+
+.. confval:: -t | --table
+
+   :Name: `--table`
+   :Shortcut: `-t`
+   :Type: string
+
+   Only delete records in this table. Can be used multiple times. If omitted,
+   records in all tables are deleted.
+
+.. confval:: -m | --max
+
+   :Name: `--max`
+   :Shortcut: `-m`
+   :Type: int
+
+   If there are more outdated records than this, no records are deleted and the
+   command fails.
+
+.. confval:: --dry-run
+
+   :Name: `--dry-run`
+   :Shortcut: *none*
+   :Type: boolean
+
+   List the records without deleting them.
+
 .. _implementing-cli-update:
 
 interest:update

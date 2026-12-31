@@ -584,7 +584,7 @@ Relevant methods
 Example
 ^^^^^^^
 
-Deleting the records of all remote IDs that have not been touched since the same time yesterday.
+Deleting the records of all remote IDs that have not been touched since the same time yesterday. You can also use the command :ref:`interest:prune <implementing-cli-prune>`.
 
 .. code-block:: php
 
