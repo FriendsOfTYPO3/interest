@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -79,9 +80,18 @@ class HttpRequestRouter
                 $requestHandlerException->getCode()
             );
         } catch (\Throwable $throwable) {
+            $message = 'An unexpected error occurred. See the TYPO3 log for details.';
+
             $trace = [];
 
+            GeneralUtility::makeInstance(LogManager::class)
+                ->getLogger(self::class)
+                ->error('Error when handling request: ' . $throwable->getMessage(), ['exception' => $throwable]);
+
+            // The error might reveal internal information.
             if (Environment::getContext()->isDevelopment()) {
+                $message = 'An exception occurred: ' . $throwable->getMessage();
+
                 $trace = self::generateExceptionTrace($throwable);
             }
 
@@ -89,7 +99,7 @@ class HttpRequestRouter
                 JsonResponse::class,
                 [
                     'success' => false,
-                    'message' => 'An exception occurred: ' . $throwable->getMessage(),
+                    'message' => $message,
                     'trace' => $trace,
                 ],
                 500
