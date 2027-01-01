@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
+use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\DeferredRecordOperationException;
@@ -30,7 +31,8 @@ abstract class AbstractDetermineDeferredRecordOperation implements EventHandlerI
      */
     final public function __invoke(AbstractRecordOperationEvent $event): void
     {
-        if ($event->getRecordOperation() instanceof DeleteRecordOperation) {
+        // In a dry run, the missing remote ID is one of the pending relations.
+        if ($event->getRecordOperation() instanceof DeleteRecordOperation || Context::isDryRun()) {
             return;
         }
 

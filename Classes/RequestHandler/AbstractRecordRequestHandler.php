@@ -11,7 +11,9 @@ use FriendsOfTYPO3\Interest\Database\RelationHandlerWithoutReferenceIndex;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOperationException;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\AbstractException;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\DryRunResult;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\OperationResult;
+use FriendsOfTYPO3\Interest\DataHandling\Operation\Result\ResultInterface;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordInstanceIdentifier;
 use FriendsOfTYPO3\Interest\Domain\Model\Dto\RecordRepresentation;
 use FriendsOfTYPO3\Interest\Domain\Repository\RemoteIdMappingRepository;
@@ -42,6 +44,11 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
      * @var array Metadata for the processing.
      */
     protected array $metaData = [];
+
+    /**
+     * @var bool If true, the operations are only prepared, not executed.
+     */
+    protected bool $isDryRun = false;
 
     /**
      * @var bool If true, the request is added to the message queue.
@@ -94,6 +101,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
         }
 
         $this->parsedBody = $parsedBody;
+        $this->isDryRun = $this->resolveFlag('dryRun', 'Interest-Dry-Run');
         $this->isBackground = $this->resolveFlag('background', 'Interest-Background');
 
         if (!static::EXPECT_EMPTY_REQUEST && $parsedBody === []) {
@@ -161,7 +169,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             return $this->addToQueue();
         }
 
-        $results = $this->handleOperations();
+        $results = $this->isDryRun ? $this->prepareOperations() : $this->handleOperations();
 
         if ($results === []) {
             return GeneralUtility::makeInstance(
@@ -209,7 +217,7 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             $this->getEntryPointParts(),
             $request->getQueryParams(),
             Context::isDisableReferenceIndex() ? ['Interest-Disable-Reference-Index' => ['true']] : [],
-            ['background' => false] + $this->parsedBody
+            ['background' => false, 'dryRun' => $this->isDryRun] + $this->parsedBody
         );
 
         return GeneralUtility::makeInstance(
@@ -224,10 +232,10 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
     }
 
     /**
-     * @param OperationResult $result
+     * @param ResultInterface $result
      * @return ResponseInterface
      */
-    private function createSingleResponse(OperationResult $result): ResponseInterface
+    private function createSingleResponse(ResultInterface $result): ResponseInterface
     {
         return GeneralUtility::makeInstance(
             JsonResponse::class,
@@ -235,13 +243,14 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
                 'success' => true,
                 'message' => '1 operation completed successfully.',
                 ...$result->toArray(),
+                ...$this->getDryRunProperties(),
             ],
             200
         );
     }
 
     /**
-     * @param list<array{0: RecordInstanceIdentifier, 1: OperationResult}> $results
+     * @param list<array{0: RecordInstanceIdentifier, 1: ResultInterface}> $results
      * @return ResponseInterface
      */
     private function createBatchResponse(array $results): ResponseInterface
@@ -273,9 +282,18 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
                 'total' => $totalCount,
                 'successful' => $successfulCount,
                 'unsuccessful' => $failedCount,
+                ...$this->getDryRunProperties(),
             ],
             $failedCount === 0 ? 200 : 207
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getDryRunProperties(): array
+    {
+        return $this->isDryRun ? ['message' => 'Dry run. No data has been saved.', 'dryRun' => true] : [];
     }
 
     /**
@@ -288,7 +306,8 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
     ): void;
 
     /**
-     * Executes an operation and remembers it, so the response can tell what happened.
+     * Executes an operation and remembers it, so the response can tell what happened. In a dry run, invoking the
+     * operation does nothing.
      *
      * @param AbstractRecordOperation $operation
      */
@@ -398,10 +417,26 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
     }
 
     /**
+     * Prepares all operations in the request without executing them.
+     *
+     * @return list<array{0: RecordInstanceIdentifier, 1: ResultInterface}>
+     */
+    private function prepareOperations(): array
+    {
+        Context::setDryRun(true);
+
+        try {
+            return $this->handleOperations();
+        } finally {
+            Context::setDryRun(false);
+        }
+    }
+
+    /**
      * Executes all operations in the request. An error in one operation doesn't affect the others, but if there is only
      * one operation, the exception is thrown.
      *
-     * @return list<array{0: RecordInstanceIdentifier, 1: OperationResult}>
+     * @return list<array{0: RecordInstanceIdentifier, 1: ResultInterface}>
      */
     protected function handleOperations(): array
     {
@@ -436,9 +471,9 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
 
     /**
      * @param RecordRepresentation $recordRepresentation
-     * @return OperationResult
+     * @return ResultInterface
      */
-    protected function handleOperation(RecordRepresentation $recordRepresentation): OperationResult
+    protected function handleOperation(RecordRepresentation $recordRepresentation): ResultInterface
     {
         $mappingRepository = GeneralUtility::makeInstance(RemoteIdMappingRepository::class);
 
@@ -459,10 +494,11 @@ abstract class AbstractRecordRequestHandler extends AbstractRequestHandler
             throw new \LogicException(static::class . '::handleSingleOperation() must use execute().', 1798624802);
         }
 
-        return OperationResult::fromOperation(
-            $this->executedOperation,
-            $mappingRepository->get($identifier->getRemoteIdWithAspects())
-        );
+        $uid = $mappingRepository->get($identifier->getRemoteIdWithAspects());
+
+        return $this->isDryRun
+            ? DryRunResult::fromOperation($this->executedOperation, $uid)
+            : OperationResult::fromOperation($this->executedOperation, $uid);
     }
 
     /**

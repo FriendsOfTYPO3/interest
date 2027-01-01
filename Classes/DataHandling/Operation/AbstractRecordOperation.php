@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\DataHandling\Operation;
 
 use FriendsOfTYPO3\Interest\Configuration\ConfigurationProvider;
+use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\DataHandling\DataHandler;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler\Message\DataHandlerSuccessMessage;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationInvocationEvent;
@@ -127,7 +128,7 @@ abstract class AbstractRecordOperation
 
     public function __invoke(): void
     {
-        if ($this->operationStopped) {
+        if ($this->operationStopped || Context::isDryRun()) {
             return;
         }
 

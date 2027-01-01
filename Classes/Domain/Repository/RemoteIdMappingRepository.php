@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\Domain\Repository;
 
 use Doctrine\DBAL\Result;
+use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Exception\IdentityConflictException;
 use FriendsOfTYPO3\Interest\Domain\Repository\Exception\InvalidQueryResultException;
@@ -490,7 +491,9 @@ class RemoteIdMappingRepository extends AbstractRepository
             return false;
         }
 
-        $this->touch($recordOperation->getRemoteId());
+        if (!Context::isDryRun()) {
+            $this->touch($recordOperation->getRemoteId());
+        }
 
         if ($recordOperation->getWorkspaceId() !== 0) {
             return false;

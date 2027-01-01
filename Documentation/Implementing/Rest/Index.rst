@@ -385,6 +385,16 @@ code 207:
 Optional HTTP Headers
 =====================
 
+.. confval:: Interest-Dry-Run
+
+   .. versionadded:: 4.4
+
+   :Required: false
+   :Type: Boolean
+
+   Show the prepared data without saving anything. See
+   :ref:`implementing-rest-dry-run`.
+
 .. confval:: Interest-Background
 
    .. versionadded:: 4.4
@@ -403,6 +413,67 @@ Optional HTTP Headers
    Disable updating the reference index during the request. This has a positive
    performance impact. You can (and should) reindex the reference index manually
    afterwards.
+
+.. _implementing-rest-dry-run:
+
+Dry Run
+=======
+
+.. versionadded:: 4.4
+
+Set the HTTP header `Interest-Dry-Run` to `true` to see the data that would be
+sent to TYPO3's DataHandler, without saving anything. This is useful when you're
+building an integration or changing your
+:ref:`UserTS configuration <userts>`.
+
+.. code-block:: bash
+
+   curl -X PATCH "https://example.com/rest/tt_content/testContent" \
+        -H "Authorization: Bearer 0123456789abcdef0123456789abcdef" \
+        -H "Interest-Dry-Run: true" \
+        -d '{"data": {"header": "Test", "pid": "testPage", "categories": ["newCategory"]}}'
+
+.. code-block:: json
+
+   {
+      "success": true,
+      "message": "Dry run. No data has been saved.",
+      "operation": "create",
+      "data": {
+         "header": "Test",
+         "pid": "123"
+      },
+      "pendingRelations": {
+         "categories": ["newCategory"]
+      },
+      "dryRun": true
+   }
+
+`operation`
+   What the request would do: `create`, `update`, or `delete`. If the request is
+   identical to the previous request for the record, there is no `operation`, but
+   the `status` is `unchanged`.
+`uid`
+   The UID of the record, if it exists.
+`data`
+   The data after transformations, with UIDs instead of remote IDs. For files,
+   `name`, `url`, and `fileData` aren't included, as DataHandler doesn't receive
+   them.
+`pendingRelations`
+   Remote IDs that don't exist yet, by field name. This includes records created
+   by the same request.
+
+.. important::
+
+   A successful dry run doesn't guarantee that the request will succeed. Field
+   names, languages, and remote IDs are checked, but not what DataHandler checks
+   when it saves a record, such as the user's permissions and the field values.
+   DataHandler can also change values, for example to make a URL slug unique.
+   Files are neither downloaded nor compared to existing files.
+
+Listeners to :php:`\FriendsOfTYPO3\Interest\DataHandling\Operation\Event\RecordOperationSetupEvent`
+are executed as usual. Use :php:`\FriendsOfTYPO3\Interest\Context::isDryRun()`
+if your listener saves or changes anything outside the operation.
 
 .. _implementing-rest-background:
 

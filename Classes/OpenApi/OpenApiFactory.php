@@ -147,7 +147,7 @@ class OpenApiFactory
         $path = [
             'parameters' => array_map(
                 static fn(string $name): array => ['$ref' => '#/components/parameters/' . $name],
-                ['remoteId', 'language', 'workspace', 'background']
+                ['remoteId', 'language', 'workspace', 'dryRun', 'background']
             ),
         ];
 
@@ -180,7 +180,12 @@ class OpenApiFactory
         // An empty array would be encoded as a list.
         $data = ['type' => 'object', 'properties' => (object)$properties, 'additionalProperties' => false];
 
-        $path = ['parameters' => [['$ref' => '#/components/parameters/background']]];
+        $path = [
+            'parameters' => [
+                ['$ref' => '#/components/parameters/dryRun'],
+                ['$ref' => '#/components/parameters/background'],
+            ],
+        ];
 
         foreach (['post' => 'Create', 'put' => 'Update', 'patch' => 'Create or update'] as $method => $label) {
             $path[$method] = $this->createOperation($label . ' multiple records', 'Batch requests')
@@ -346,6 +351,12 @@ class OpenApiFactory
                 'description' => '"live", a workspace ID, or a workspace\'s API identifier.',
                 'schema' => ['type' => 'string'],
             ],
+            'dryRun' => [
+                'name' => 'Interest-Dry-Run',
+                'in' => 'header',
+                'description' => 'Show the prepared data without saving anything.',
+                'schema' => ['type' => 'boolean'],
+            ],
             'background' => [
                 'name' => 'Interest-Background',
                 'in' => 'header',
@@ -374,6 +385,10 @@ class OpenApiFactory
                     'status' => ['type' => 'string', 'enum' => array_column(OperationStatus::cases(), 'value')],
                     'uid' => ['type' => 'integer'],
                     'waitingFor' => ['type' => 'string'],
+                    'dryRun' => ['type' => 'boolean'],
+                    'operation' => ['type' => 'string', 'enum' => ['create', 'update', 'delete']],
+                    'data' => ['type' => 'object'],
+                    'pendingRelations' => ['type' => 'object'],
                     'statuses' => ['type' => 'object'],
                     'total' => ['type' => 'integer'],
                     'successful' => ['type' => 'integer'],

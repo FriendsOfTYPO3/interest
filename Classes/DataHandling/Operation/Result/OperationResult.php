@@ -14,7 +14,7 @@ use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Exception\StopRecordOpe
 /**
  * The result of a single record operation.
  */
-final readonly class OperationResult
+final readonly class OperationResult implements ResultInterface
 {
     /**
      * @param OperationStatus $status
@@ -70,9 +70,7 @@ final readonly class OperationResult
     }
 
     /**
-     * Returns the properties used in responses.
-     *
-     * @return array<string, mixed>
+     * @inheritDoc
      */
     public function toArray(): array
     {
