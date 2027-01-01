@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
+use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\AbstractRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
@@ -38,7 +39,7 @@ class RelationSortingAsMetaData implements RecordOperationEventHandlerInterface
      */
     public function __invoke(AbstractRecordOperationEvent $event): void
     {
-        if ($event->getRecordOperation() instanceof DeleteRecordOperation) {
+        if ($event->getRecordOperation() instanceof DeleteRecordOperation || Context::isDryRun()) {
             return;
         }
 

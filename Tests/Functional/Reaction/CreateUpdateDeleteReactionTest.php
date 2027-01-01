@@ -63,6 +63,21 @@ class CreateUpdateDeleteReactionTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function dryRunDoesNotCreateRecord(): void
+    {
+        $response = $this->react([
+            'method' => 'POST',
+            'table' => 'pages',
+            'remoteId' => 'ReactionPage',
+            'data' => ['pid' => 'RootPage', 'title' => 'Dry'],
+            'dryRun' => true,
+        ]);
+
+        self::assertSame('create', json_decode((string)$response->getBody(), true)['operation']);
+        self::assertFalse(GeneralUtility::makeInstance(RemoteIdMappingRepository::class)->exists('ReactionPage'));
+    }
+
     public static function failingOperationDataProvider(): array
     {
         return [

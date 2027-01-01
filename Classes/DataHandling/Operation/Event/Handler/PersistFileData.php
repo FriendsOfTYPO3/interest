@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FriendsOfTYPO3\Interest\DataHandling\Operation\Event\Handler;
 
 use FriendsOfTYPO3\Interest\Configuration\ConfigurationProvider;
+use FriendsOfTYPO3\Interest\Context;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\CreateRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\DeleteRecordOperation;
 use FriendsOfTYPO3\Interest\DataHandling\Operation\Event\AbstractRecordOperationEvent;
@@ -62,7 +63,6 @@ class PersistFileData implements RecordOperationEventHandlerInterface
 
     /**
      * @param AbstractRecordOperationEvent $event
-     * @throws InvalidArgumentException
      * @throws \RuntimeException
      */
     public function __invoke(AbstractRecordOperationEvent $event): void
@@ -81,11 +81,14 @@ class PersistFileData implements RecordOperationEventHandlerInterface
 
         $fileBaseName = $data['name'] ?? '';
 
-        if (!GeneralUtility::makeInstance(FileNameValidator::class)->isValid($fileBaseName)) {
-            throw new InvalidArgumentException(
-                'Invalid file name: "' . $fileBaseName . '"',
-                1634664683340
+        $this->validateFileName($fileBaseName);
+
+        if (Context::isDryRun()) {
+            $this->event->getRecordOperation()->setDataForDataHandler(
+                array_diff_key($data, array_flip(['fileData', 'url', 'name']))
             );
+
+            return;
         }
 
         $settings = GeneralUtility::makeInstance(ConfigurationProvider::class)->getSettings();
@@ -150,6 +153,20 @@ class PersistFileData implements RecordOperationEventHandlerInterface
         $this->event->getRecordOperation()->setUid($file->getUid());
 
         $this->event->getRecordOperation()->setDataForDataHandler($data);
+    }
+
+    /**
+     * @param string $fileBaseName
+     * @throws InvalidArgumentException
+     */
+    protected function validateFileName(string $fileBaseName): void
+    {
+        if (!GeneralUtility::makeInstance(FileNameValidator::class)->isValid($fileBaseName)) {
+            throw new InvalidArgumentException(
+                'Invalid file name: "' . $fileBaseName . '"',
+                1634664683340
+            );
+        }
     }
 
     /**

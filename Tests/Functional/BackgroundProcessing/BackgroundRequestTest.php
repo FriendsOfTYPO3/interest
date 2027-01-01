@@ -125,6 +125,23 @@ class BackgroundRequestTest extends AbstractRecordRequestHandlerTestCase
     }
 
     #[Test]
+    public function dryRunIsPossible(): void
+    {
+        $response = $this->sendJsonRequest(
+            'DELETE',
+            'tt_content/ContentElement',
+            [],
+            202,
+            self::HEADERS + ['Interest-Dry-Run' => 'true']
+        );
+
+        $this->consumeMessage();
+
+        self::assertTrue($this->getJob($response['job'])['response']['body']['dryRun']);
+        self::assertTrue($this->mappingRepository->exists('ContentElement'));
+    }
+
+    #[Test]
     public function jobIsOnlyProcessedOnce(): void
     {
         $response = $this->sendJsonRequest('DELETE', 'tt_content/ContentElement', [], 202, self::HEADERS);
