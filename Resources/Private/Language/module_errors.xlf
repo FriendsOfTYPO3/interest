@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="messages">
+		<header/>
+		<body>
+			<trans-unit id="title">
+				<source>Errors</source>
+			</trans-unit>
+			<trans-unit id="short_description">
+				<source>Failed requests</source>
+			</trans-unit>
+			<trans-unit id="description">
+				<source>See the most recent requests that failed completely or partially.</source>
+			</trans-unit>
+			<trans-unit id="time">
+				<source>Time</source>
+			</trans-unit>
+			<trans-unit id="request">
+				<source>Request</source>
+			</trans-unit>
+			<trans-unit id="status_code">
+				<source>Status</source>
+			</trans-unit>
+			<trans-unit id="message">
+				<source>Message</source>
+			</trans-unit>
+			<trans-unit id="empty">
+				<source>No errors found.</source>
+			</trans-unit>
+			<trans-unit id="logging_disabled.title">
+				<source>Logging is disabled</source>
+			</trans-unit>
+			<trans-unit id="logging_disabled.message">
+				<source>Only errors from background processing are shown. To see all errors, enable logging to the database in the extension configuration.</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

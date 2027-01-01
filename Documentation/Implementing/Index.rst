@@ -12,6 +12,7 @@ Implementing
    :glob:
 
    Cli/Index
+   BackendModule/Index
    Rest/Index
    OpenApi/Index
    Webhook/Index

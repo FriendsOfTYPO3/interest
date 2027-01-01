@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="messages">
+		<header/>
+		<body>
+			<trans-unit id="title">
+				<source>Waiting</source>
+			</trans-unit>
+			<trans-unit id="short_description">
+				<source>Data waiting for missing records</source>
+			</trans-unit>
+			<trans-unit id="description">
+				<source>See which data is waiting for a record that has not been created yet.</source>
+			</trans-unit>
+			<trans-unit id="introduction">
+				<source>This data is waiting for records that have not been created. If a record is not expected to be missing, there might be a mistake in the remote ID.</source>
+			</trans-unit>
+			<trans-unit id="operations">
+				<source>Records</source>
+			</trans-unit>
+			<trans-unit id="operations.empty">
+				<source>No records are waiting.</source>
+			</trans-unit>
+			<trans-unit id="since">
+				<source>Since</source>
+			</trans-unit>
+			<trans-unit id="relations">
+				<source>Relations</source>
+			</trans-unit>
+			<trans-unit id="relations.empty">
+				<source>No relations are waiting.</source>
+			</trans-unit>
+			<trans-unit id="field">
+				<source>Field</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

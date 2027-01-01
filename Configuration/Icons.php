@@ -5,6 +5,10 @@ declare(strict_types=1);
 use TYPO3\CMS\Core\Imaging\IconProvider\SvgIconProvider;
 
 return [
+    'ext-interest' => [
+        'provider' => SvgIconProvider::class,
+        'source' => 'EXT:interest/Resources/Public/Icons/Extension.svg',
+    ],
     'ext-interest-mapping' => [
         'provider' => SvgIconProvider::class,
         'source' => 'EXT:interest/Resources/Public/Icons/RemoteIdMapping.svg',

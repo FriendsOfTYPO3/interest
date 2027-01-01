@@ -95,6 +95,32 @@ class JobRepository extends AbstractRepository
     }
 
     /**
+     * Returns the most recently finished jobs where at least one operation failed.
+     *
+     * @param int $limit
+     * @return list<array<string, mixed>>
+     */
+    public function findErrors(int $limit): array
+    {
+        $queryBuilder = $this->getQueryBuilder();
+
+        return $queryBuilder
+            ->select('identifier', 'finished', 'status_code', 'response')
+            ->from(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->or(
+                    $queryBuilder->expr()->eq('status_code', 207),
+                    $queryBuilder->expr()->gte('status_code', 400)
+                )
+            )
+            ->orderBy('finished', 'DESC')
+            ->addOrderBy('uid', 'DESC')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
+    /**
      * @param int $timestamp Delete jobs that finished before this time.
      */
     public function deleteFinishedBefore(int $timestamp): void
