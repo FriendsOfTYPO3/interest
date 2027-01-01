@@ -1,0 +1,72 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
+    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <f:variable name="dateFormat" value="Y-m-d H:i" />
+    <h1><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:title" /></h1>
+    <p><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:introduction" /></p>
+
+    <form action="{f:be.uri(route: 'interest_remote_ids')}" method="post" class="form-row">
+        <div class="form-group">
+            <label for="interest-search" class="form-label"><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:search" /></label>
+            <input type="search" id="interest-search" name="searchTerm" class="form-control" value="{searchTerm}" />
+        </div>
+        <div class="form-group">
+            <label for="interest-table" class="form-label"><f:translate key="LLL:EXT:interest/Resources/Private/Language/module.xlf:table" /></label>
+            <select id="interest-table" name="table" class="form-select">
+                <option value=""><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:all_tables" /></option>
+                <f:for each="{tables}" as="tableName">
+                    <option value="{tableName}"{f:if(condition: '{tableName} == {table}', then: ' selected')}>{tableName}</option>
+                </f:for>
+            </select>
+        </div>
+        <div class="form-group align-self-end">
+            <button type="submit" class="btn btn-default"><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:submit" /></button>
+        </div>
+    </form>
+
+    <f:if condition="{mappings}">
+        <f:then>
+        <div class="table-fit">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th><f:translate key="LLL:EXT:interest/Resources/Private/Language/module.xlf:remote_id" /></th>
+                        <th><f:translate key="LLL:EXT:interest/Resources/Private/Language/module.xlf:record" /></th>
+                        <th><f:translate key="LLL:EXT:interest/Resources/Private/Language/module.xlf:table" /></th>
+                        <th><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:touched" /></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <f:for each="{mappings}" as="mapping">
+                        <tr>
+                            <td><code>{mapping.remoteId}</code></td>
+                            <td>
+                                <core:iconForRecord table="{mapping.table}" row="{mapping.row}" />
+                                <be:link.editRecord table="{mapping.table}" uid="{mapping.uid}" returnUrl="{f:be.uri(route: 'interest_remote_ids')}">{mapping.title}</be:link.editRecord>
+                                <span class="text-variant">[{mapping.uid}]</span>
+                            </td>
+                            <td>{mapping.tableTitle}</td>
+                            <td>
+                                <f:if condition="{mapping.isManual}">
+                                    <f:then><span class="badge badge-info" title="{f:translate(key: 'LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:manual.description')}"><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:manual" /></span></f:then>
+                                    <f:else><f:format.date format="{dateFormat}">@{mapping.touched}</f:format.date></f:else>
+                                </f:if>
+                            </td>
+                        </tr>
+                    </f:for>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-variant"><f:translate key="LLL:EXT:interest/Resources/Private/Language/module.xlf:limit" arguments="{0: limit}" /></p>
+        </f:then>
+        <f:else>
+            <p><f:translate key="LLL:EXT:interest/Resources/Private/Language/module_remote_ids.xlf:empty" /></p>
+        </f:else>
+    </f:if>
+</f:section>
+</html>

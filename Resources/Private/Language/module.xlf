@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="messages">
+		<header/>
+		<body>
+			<trans-unit id="title">
+				<source>Remote ID Mapping</source>
+			</trans-unit>
+			<trans-unit id="short_description">
+				<source>Connections to other systems</source>
+			</trans-unit>
+			<trans-unit id="description">
+				<source>See which records the remote IDs from other systems represent, what is waiting for missing records, and what went wrong.</source>
+			</trans-unit>
+			<trans-unit id="limit">
+				<source>The list shows up to %d entries.</source>
+			</trans-unit>
+			<trans-unit id="table">
+				<source>Table</source>
+			</trans-unit>
+			<trans-unit id="remote_id">
+				<source>Remote ID</source>
+			</trans-unit>
+			<trans-unit id="record">
+				<source>Record</source>
+			</trans-unit>
+			<trans-unit id="waiting_for">
+				<source>Waiting for</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

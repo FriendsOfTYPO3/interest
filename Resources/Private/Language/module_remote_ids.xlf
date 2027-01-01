@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="messages">
+		<header/>
+		<body>
+			<trans-unit id="title">
+				<source>Remote IDs</source>
+			</trans-unit>
+			<trans-unit id="short_description">
+				<source>Remote IDs and their records</source>
+			</trans-unit>
+			<trans-unit id="description">
+				<source>See which record each remote ID represents, and when it was last mentioned in a request.</source>
+			</trans-unit>
+			<trans-unit id="introduction">
+				<source>A remote ID is the name another system uses for a record in TYPO3. If you edit one of these records, the next request might overwrite your changes.</source>
+			</trans-unit>
+			<trans-unit id="search">
+				<source>Search for remote ID</source>
+			</trans-unit>
+			<trans-unit id="all_tables">
+				<source>All tables</source>
+			</trans-unit>
+			<trans-unit id="submit">
+				<source>Search</source>
+			</trans-unit>
+			<trans-unit id="touched">
+				<source>Last mentioned</source>
+			</trans-unit>
+			<trans-unit id="manual">
+				<source>Created manually</source>
+			</trans-unit>
+			<trans-unit id="manual.description">
+				<source>This remote ID was created in the TYPO3 backend.</source>
+			</trans-unit>
+			<trans-unit id="empty">
+				<source>No remote IDs found.</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

@@ -234,6 +234,63 @@ class RemoteIdMappingRepository extends AbstractRepository
     }
 
     /**
+     * @return string[] All tables that have records with a remote ID.
+     */
+    public function findTables(): array
+    {
+        return $this
+            ->getQueryBuilder()
+            ->select('table')
+            ->from(self::TABLE_NAME)
+            ->groupBy('table')
+            ->orderBy('table')
+            ->executeQuery()
+            ->fetchFirstColumn();
+    }
+
+    /**
+     * Returns the mappings touched most recently.
+     *
+     * @param string $searchTerm A part of the remote ID.
+     * @param string[] $tables
+     * @param int $limit
+     * @return list<array<string, mixed>>
+     */
+    public function search(string $searchTerm, array $tables, int $limit): array
+    {
+        if ($tables === []) {
+            return [];
+        }
+
+        $queryBuilder = $this->getQueryBuilder();
+
+        $queryBuilder->where(
+            $queryBuilder->expr()->in(
+                'table',
+                $queryBuilder->createNamedParameter($tables, Connection::PARAM_STR_ARRAY)
+            )
+        );
+
+        if ($searchTerm !== '') {
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->like(
+                    'remote_id',
+                    $queryBuilder->createNamedParameter('%' . $queryBuilder->escapeLikeWildcards($searchTerm) . '%')
+                )
+            );
+        }
+
+        return $queryBuilder
+            ->select('remote_id', 'table', 'uid_local', 'touched', 'manual')
+            ->from(self::TABLE_NAME)
+            ->orderBy('touched', 'DESC')
+            ->addOrderBy('uid', 'DESC')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
+    /**
      * Returns the tables of remote IDs that have not been touched since $timestamp.
      *
      * @param int $timestamp

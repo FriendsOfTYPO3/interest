@@ -48,6 +48,23 @@ class PendingRelationsRepository extends AbstractRepository
     }
 
     /**
+     * @param int $limit
+     * @return list<array<string, mixed>>
+     */
+    public function findAll(int $limit): array
+    {
+        return $this
+            ->getQueryBuilder()
+            ->select('*')
+            ->from(self::TABLE_NAME)
+            ->orderBy('remote_id')
+            ->addOrderBy('record_uid')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
+    /**
      * Sets the relations for $field in record $uid in $table. Removes any existing records.
      *
      * @param string $table
